@@ -550,3 +550,6 @@ export const X = icon('X', [
 
 /** Leaf: the Map (three notes, linked) */
 export const LeafMapIcon = icon("LeafMapIcon", [["circle",{"cx":"5","cy":"6","r":"2.5","stroke":"currentColor","key":"0"}],["circle",{"cx":"19","cy":"6","r":"2.5","stroke":"currentColor","key":"1"}],["circle",{"cx":"12","cy":"18","r":"2.5","stroke":"currentColor","key":"2"}],["path",{"d":"M7.5 6H16.5M6.3 8.2L10.7 15.8M17.7 8.2L13.3 15.8","stroke":"currentColor","strokeLinecap":"round","key":"3"}]], 1.75)
+
+/** Leaf: shared with me (two people) */
+export const LeafSharedIcon = icon("LeafSharedIcon", [["circle",{"cx":"9","cy":"8","r":"3.25","stroke":"currentColor","key":"0"}],["path",{"d":"M3 19.5C3.6 16.4 6 14.5 9 14.5C12 14.5 14.4 16.4 15 19.5","stroke":"currentColor","strokeLinecap":"round","key":"1"}],["path",{"d":"M15.5 5.2C17.2 5.6 18.3 7.1 18 8.8C17.8 10.1 16.8 11 15.6 11.2M17.5 14.9C19.4 15.6 20.6 17.3 21 19.5","stroke":"currentColor","strokeLinecap":"round","key":"2"}]], 1.75)

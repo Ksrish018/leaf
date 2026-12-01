@@ -7,7 +7,7 @@ import { ActionTooltipPopup } from './ActionTooltipPopup'
 import { useSidebarPeek } from '../useSidebarPeek'
 import * as Sidebar from '@animate-ui/react/primitives/sidebar'
 import { useEffect, useState, type ReactNode } from 'react'
-import { ChevronLeft, ChevronRight, MeetingFile, AskBubble, LeafMapIcon, Search, SidebarToggle } from './Icons'
+import { ChevronLeft, ChevronRight, MeetingFile, AskBubble, LeafMapIcon, LeafSharedIcon, Search, SidebarToggle } from './Icons'
 import type { MeetingView, Folder, WidgetView } from '../../../shared/types'
 import { t } from '../../../shared/i18n'
 import { command, keys, onMac } from '../keys'
@@ -78,11 +78,12 @@ export function Workspace({ route, meeting, folders, go, back, forward, search, 
     { route: '', label: t('Meetings'), Icon: MeetingFile },
     { route: '/chat', label: t('Ask'), Icon: AskBubble },
     { route: '/map', label: 'Map', Icon: LeafMapIcon },
+    { route: '/shared', label: 'Shared with me', Icon: LeafSharedIcon },
   ]
   const folder = route.startsWith('/folder/') ? folders?.find((s) => route === `/folder/${s.id}`) : undefined
   const current = links.find((link) => link.route === section) ?? (route.startsWith('/folder/') ? { label: folder?.name ?? t('Folder') } : undefined)
   const label = note ? (meeting && route === `/note/${meeting.id}` ? meeting.title : t('Meeting')) : route.startsWith('/settings') ? t('Settings') : route === '/trash' ? t('Trash') : current?.label ?? t('Meetings')
-  const nav = (link: typeof links[number]) => <button key={link.route} data-testid={link.route === '' ? 'nav-home' : link.route === '/map' ? 'nav-map' : 'nav-chat'}
+  const nav = (link: typeof links[number]) => <button key={link.route} data-testid={link.route === '' ? 'nav-home' : link.route === '/map' ? 'nav-map' : link.route === '/shared' ? 'nav-shared' : 'nav-chat'}
     data-sidebar="menu-button" aria-label={link.label} className="workspace-nav" aria-current={section === link.route || link.route === '' && route === '/meetings' ? 'page' : undefined} onClick={() => navigate(link.route)}>
     <link.Icon size={16} aria-hidden="true" /><span>{link.label}</span>
   </button>

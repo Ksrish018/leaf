@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { LeafShare } from './LeafShare'
 import type { Actions, CarryOver, Diagram, DiagramKind, FeatureRequest, FeatureResult, Focus, LeafResult, Source, StoredAction, Study, StudyKind, Zoom } from '../../../shared/leaf'
 
 /**
@@ -7,8 +8,8 @@ import type { Actions, CarryOver, Diagram, DiagramKind, FeatureRequest, FeatureR
  * Plain styling for now: the nature / manuscript design pass comes last (C7b).
  */
 
-type Tab = 'zoom' | 'focus' | 'diagrams' | 'study' | 'actions'
-const TABS: Array<[Tab, string]> = [['zoom', 'Summary zoom'], ['focus', 'Focus'], ['diagrams', 'Diagrams'], ['study', 'Study'], ['actions', 'Actions']]
+type Tab = 'zoom' | 'focus' | 'diagrams' | 'study' | 'actions' | 'share'
+const TABS: Array<[Tab, string]> = [['zoom', 'Summary zoom'], ['focus', 'Focus'], ['diagrams', 'Diagrams'], ['study', 'Study'], ['actions', 'Actions'], ['share', 'Share']]
 const clock = (ms: number) => { const s = Math.floor(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` }
 
 export function LeafPanel({ meetingId, onCite }: { meetingId: string; onCite: (ms: number) => void }) {
@@ -27,6 +28,7 @@ export function LeafPanel({ meetingId, onCite }: { meetingId: string; onCite: (m
         {tab === 'diagrams' && <DiagramView meetingId={meetingId} />}
         {tab === 'study' && <StudyView meetingId={meetingId} onCite={onCite} />}
         {tab === 'actions' && <ActionsView meetingId={meetingId} onCite={onCite} />}
+        {tab === 'share' && <LeafShare meetingId={meetingId} />}
       </div>
     </section>
   )

@@ -34,6 +34,8 @@ export type MeetingCard = StoredMeetingCard & { paused?: true }
 export type YogurtApi = {
   /** Leaf's features, Map and AI settings (shared/leaf.ts) */
   leaf: import('./leaf').LeafApi
+  /** Leaf's cloud account (shared/cloud.ts) */
+  cloud: import('./cloud').CloudApi
   reportRendererError(report: RendererError): void
   platform: NodeJS.Platform
   /** the computer the screens are for: the real one, or in fake mode the one YOGURT_FAKE_PLATFORM pretends to be (shortcut keys follow it) */

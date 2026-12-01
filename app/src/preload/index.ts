@@ -7,6 +7,22 @@ import { phoneCompanionOn, type CompanionStatus } from '../shared/companion'
 import type { AutoExportState, ChatView, ConversationSummary, ConversationView, NoteView, PromptAction, SetupState, UpdateStatus, WidgetView, YogurtApi } from '../shared/types'
 
 const api: YogurtApi = {
+  cloud: {
+    status: () => ipcRenderer.invoke('cloud:status'),
+    onStatus: (cb) => {
+      const on = (_e: unknown, s: Parameters<typeof cb>[0]) => cb(s)
+      ipcRenderer.on('cloud:status', on)
+      return () => { ipcRenderer.removeListener('cloud:status', on) }
+    },
+    sendCode: (email) => ipcRenderer.invoke('cloud:send-code', email),
+    verify: (email, code) => ipcRenderer.invoke('cloud:verify', email, code),
+    signOut: () => ipcRenderer.invoke('cloud:sign-out'),
+    share: (id, emails) => ipcRenderer.invoke('cloud:share', id, emails),
+    unshare: (id, email) => ipcRenderer.invoke('cloud:unshare', id, email),
+    sharedWith: (id) => ipcRenderer.invoke('cloud:shared-with', id),
+    sharedWithMe: () => ipcRenderer.invoke('cloud:shared-with-me'),
+    usage: () => ipcRenderer.invoke('cloud:usage'),
+  },
   leaf: {
     feature: (id, req, o) => ipcRenderer.invoke('leaf:feature', id, req, o),
     actions: (id) => ipcRenderer.invoke('leaf:actions', id),

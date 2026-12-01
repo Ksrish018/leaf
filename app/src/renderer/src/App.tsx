@@ -1,4 +1,5 @@
 import { ReadError } from './components/InlineError'
+import { SharedWithMe } from './screens/SharedWithMe'
 import { LeafMap } from './screens/LeafMap'
 import { LoadingContent } from './components/LoadingContent'
 import { MeetingListLoading } from './screens/Home'
@@ -230,6 +231,7 @@ export function App() {
     folderSuggestion={suggestedFolder ? { folder: suggestedFolder, dismiss: () => dismissFolderSuggestion(noteId) } : undefined} />
     : chatId !== undefined ? <ChatPage id={chatId} go={go} openSource={openSource} />
     : route === '/map' ? <LeafMap go={go} />
+    : route === '/shared' ? <SharedWithMe />
     : trash ? <Trash open={open} /> : folderScreen || <Home open={open} openSearch={openSearch} openFolder={(id) => go(`/folder/${id}`)} agendaJump={agendaJump} searching={searching} />
   const mac = window.yogurt.platform === 'darwin'
   const startupError = !setup && setupFailed

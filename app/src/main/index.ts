@@ -78,6 +78,8 @@ import { createNotesModel } from './notes/model'
 import { GeminiEngine } from './gemini'
 import { geminiRoute, loadDevEnv } from './leafAi'
 import { hookLeaf } from './leaf/ipc'
+import { createCloud } from './cloud'
+import { hookCloud } from './cloudIpc'
 import { FakeEngine } from './notes/fake'
 import { hookNotes } from './notes'
 import { hookReadAhead, readAheadAllowed } from './notes/readAhead'
@@ -845,6 +847,16 @@ app.whenReady().then(() => {
   const library = new Library(store.db)
   const indexer = createIndexer({ store, library, embedder, queue })
   indexerRef = indexer
+  // Leaf: the cloud account (sign-in, sharing) and the shared AI's address for gemini.ts
+  let cloudIpc: ReturnType<typeof hookCloud> | undefined
+  const cloud = createCloud({ settingsFile, onChange: () => cloudIpc?.broadcast() })
+  sharedAi = () => cloud.sharedAi()
+  cloudIpc = hookCloud({ cloud, store, note: (id) => {
+    const m = store.meeting(id)
+    if (!m) return undefined
+    const v = notes.view(id)
+    return { localId: id, title: m.title, startedAt: m.startedAt, notesMd: v.enhanced ?? v.mine, segments: store.segments(id), artefacts: {} }
+  } })
   // Leaf: zoom, focus, diagrams, study, actions, carry-over, the Map, AI settings
   hookLeaf({ store, model, queue, settingsFile, fake: isFake(), embed: (t) => embedder.query(t), shared: () => sharedAi(), me })
   setup.onEmbedModel(() => void indexer.schedule())

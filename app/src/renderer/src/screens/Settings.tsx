@@ -1,4 +1,5 @@
 import type { SettingsSection } from '../../../shared/routes'
+import { LeafAccountSettings } from '../components/LeafAccount'
 import { LeafAiSettings } from '../components/LeafAiSettings'
 import { TRASH_DAYS } from '../../../shared/trash'
 import { sectionFor, sections } from '../settingsSections'
@@ -247,6 +248,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
                 className="settings-toggle" onClick={recordingPill}><span className="settings-toggle-knob" /></SettingsToggle>
             </div>}
           </LoadingContent></div>
+          <LeafAccountSettings />
           <LeafAiSettings />
           <button data-testid="settings-shortcuts" className="settings-row settings-group" onClick={shortcuts}>
             <span className="settings-label settings-row-copy">{t('Keyboard shortcuts')}</span>

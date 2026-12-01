@@ -93,7 +93,9 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   /** Leaf: the Gemini model for notes (default gemini-3.8-flash) */
   geminiModel?: string
   /** Leaf: the language Leaf writes in (R14): English, Hindi or Hinglish */
-  notesLanguage?: 'en' | 'hi' | 'hinglish' }
+  notesLanguage?: 'en' | 'hi' | 'hinglish'
+  /** Leaf: the cloud sign-in session, each value encrypted with safeStorage (base64) */
+  cloudSession?: Record<string, string> }
 
 /** "English only" unless Multi-language was picked */
 export const spokenSetting = (s: Settings): Spoken => spokenOf(s.spoken)
