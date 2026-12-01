@@ -1,6 +1,7 @@
 import { safeStorage } from 'electron'
+import { createServer, type Server } from 'node:http'
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from '../shared/cloudConfig'
+import { AUTH_CALLBACK_PORT, SUPABASE_ANON_KEY, SUPABASE_URL } from '../shared/cloudConfig'
 import type { CloudStatus, SharedNote, ShareResult } from '../shared/cloud'
 import { loadSettings, updateSettings } from './settings'
 import type { Segment } from './store'
@@ -26,7 +27,8 @@ export function createCloud(o: { settingsFile: string; onChange?: () => void }) 
   if (url && anonKey) {
     client = createClient(url, anonKey, {
       auth: {
-        flowType: 'implicit', autoRefreshToken: true, persistSession: true, detectSessionInUrl: false,
+        // PKCE: the emailed link comes back with a one-time code that only this app (holding the verifier) can exchange
+        flowType: 'pkce', autoRefreshToken: true, persistSession: true, detectSessionInUrl: false,
         // the session, encrypted by the operating system, in Leaf's settings file (never plain text on disk)
         storage: {
           getItem: (k) => { const v = loadSettings(o.settingsFile).cloudSession?.[k]; if (!v) return null; try { return safeStorage.decryptString(Buffer.from(v, 'base64')) } catch { return null } },
@@ -49,11 +51,18 @@ export function createCloud(o: { settingsFile: string; onChange?: () => void }) 
     /** for gemini.ts: Leaf's shared AI, only while signed in */
     sharedAi: (): { url: string; token: string } | undefined => session?.access_token && url ? { url: `${url}/functions/v1/gemini-proxy`, token: session.access_token } : undefined,
 
+    /**
+     * Emails a sign-in link. Leaf listens on 127.0.0.1 only (nothing outside this computer can reach it) for up to
+     * 15 minutes; clicking the link on this computer lands there with a one-time code, exchanged for the session.
+     */
     async sendCode(email: string): Promise<{ ok: true } | { ok: false; error: string }> {
       const e = email.trim().toLowerCase()
       if (!EMAIL.test(e)) return { ok: false, error: 'That email address doesn’t look right.' }
-      const { error } = await need().auth.signInWithOtp({ email: e, options: { shouldCreateUser: true } })
-      return error ? { ok: false, error: /rate|seconds/i.test(error.message) ? 'Too many codes were sent just now. Wait a minute and try again.' : error.message } : { ok: true }
+      const listening = await listen(need(), () => o.onChange?.())
+      if (!listening.ok) return listening
+      const { error } = await need().auth.signInWithOtp({ email: e, options: { shouldCreateUser: true, emailRedirectTo: `http://127.0.0.1:${AUTH_CALLBACK_PORT}/auth/callback` } })
+      if (error) { stopListening(); return { ok: false, error: /rate|seconds|limit/i.test(error.message) ? 'Too many sign-in emails were sent just now. Wait a few minutes and try again.' : error.message } }
+      return { ok: true }
     },
     async verify(email: string, code: string): Promise<{ ok: true; status: CloudStatus } | { ok: false; error: string }> {
       const { data, error } = await need().auth.verifyOtp({ email: email.trim().toLowerCase(), token: code.replace(/\D/g, ''), type: 'email' })
@@ -118,3 +127,30 @@ export function createCloud(o: { settingsFile: string; onChange?: () => void }) 
   }
 }
 export type Cloud = ReturnType<typeof createCloud>
+
+// ---- the sign-in link's way back (127.0.0.1 only) ----------------------------------------------------------------
+let server: Server | undefined
+let timer: NodeJS.Timeout | undefined
+const page = (title: string, body: string) => `<!doctype html><meta charset="utf-8"><title>${title}</title><body style="font:16px system-ui;max-width:420px;margin:15vh auto;text-align:center;color:#1d2a1f"><h1 style="font-size:22px">${title}</h1><p>${body}</p></body>`
+function stopListening() { clearTimeout(timer); server?.close(); server = undefined }
+function listen(client: SupabaseClient, done: () => void): Promise<{ ok: true } | { ok: false; error: string }> {
+  stopListening()
+  return new Promise((resolve) => {
+    const s = createServer(async (req, res) => {
+      const u = new URL(req.url ?? '/', `http://127.0.0.1:${AUTH_CALLBACK_PORT}`)
+      if (u.pathname !== '/auth/callback') { res.writeHead(404).end(); return }
+      const code = u.searchParams.get('code')
+      const problem = u.searchParams.get('error_description')
+      const { error } = code ? await client.auth.exchangeCodeForSession(code) : { error: new Error(problem ?? 'No sign-in code') }
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' })
+      res.end(error ? page('That link didn’t work', 'It may have expired or been used already. Go back to Leaf and send a new one.') : page('You’re signed in to Leaf', 'You can close this tab and go back to Leaf.'))
+      if (!error) { stopListening(); done() }
+    })
+    s.once('error', () => resolve({ ok: false, error: 'Leaf couldn’t get ready for the sign-in link (port 47613 is busy). Close other copies of Leaf and try again.' }))
+    s.listen(AUTH_CALLBACK_PORT, '127.0.0.1', () => {
+      server = s
+      timer = setTimeout(stopListening, 15 * 60_000)
+      resolve({ ok: true })
+    })
+  })
+}

@@ -8,11 +8,12 @@ export function useCloudStatus() {
   return s
 }
 
-/** Sign in with a code sent by email (no password). Used in Settings and wherever sign-in is needed. */
+/** Sign in with a link sent by email (no password). Used in Settings and wherever sign-in is needed. */
 export function SignIn({ onDone }: { onDone?: () => void }) {
   const [email, setEmail] = useState('')
-  const [code, setCode] = useState('')
   const [sent, setSent] = useState(false)
+  const status = useCloudStatus()
+  useEffect(() => { if (sent && status?.email) onDone?.() }, [sent, status?.email])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const send = async () => {
@@ -21,28 +22,19 @@ export function SignIn({ onDone }: { onDone?: () => void }) {
     setBusy(false)
     if (r.ok) setSent(true); else setError(r.error)
   }
-  const verify = async () => {
-    setBusy(true); setError('')
-    const r = await window.yogurt.cloud.verify(email, code)
-    setBusy(false)
-    if (r.ok) onDone?.(); else setError(r.error)
-  }
-  return <form data-testid="leaf-sign-in" className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); void (sent ? verify() : send()) }}>
+  return <form data-testid="leaf-sign-in" className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (!sent) void send() }}>
     {!sent ? <>
       <label htmlFor="leaf-email" className="settings-label">Email</label>
       <div className="flex gap-1.5">
         <input id="leaf-email" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" className="settings-name-field flex-1" />
-        <button className="workspace-button primary" disabled={busy || !email.trim()}>{busy ? 'Sending…' : 'Send code'}</button>
+        <button className="workspace-button primary" disabled={busy || !email.trim()}>{busy ? 'Sending…' : 'Email me a link'}</button>
       </div>
-      <p className="settings-description">We'll email you a 6-digit code. No password needed.</p>
-    </> : <>
-      <label htmlFor="leaf-code" className="settings-label">Code sent to {email}</label>
-      <div className="flex gap-1.5">
-        <input id="leaf-code" inputMode="numeric" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="123456" maxLength={8} className="settings-name-field flex-1" />
-        <button className="workspace-button primary" disabled={busy || code.replace(/\D/g, '').length < 6}>{busy ? 'Checking…' : 'Sign in'}</button>
-      </div>
-      <button type="button" className="ghost-btn self-start text-[12px]" onClick={() => { setSent(false); setCode('') }}>Use a different email or send again</button>
-    </>}
+      <p className="settings-description">We'll email you a sign-in link. No password needed.</p>
+    </> : <div role="status" data-testid="leaf-sign-in-sent">
+      <p className="settings-label">Check your email at {email}</p>
+      <p className="settings-description">Open the email from Supabase and click <b>Sign in</b> on this computer, within 15 minutes. Leaf signs you in as soon as you do.</p>
+      <button type="button" className="ghost-btn mt-1 text-[12px]" onClick={() => setSent(false)}>Use a different email or send again</button>
+    </div>}
     {error && <p role="alert" className="settings-description text-red-600">{error}</p>}
   </form>
 }

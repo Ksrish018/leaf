@@ -4,7 +4,9 @@
 import { createClient } from 'npm:@supabase/supabase-js@2.45.4'
 
 const GEMINI_KEY = Deno.env.get('GEMINI_API_KEY') ?? ''
-const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, { auth: { persistSession: false } })
+/** the server key: the legacy service role key, or the new default secret key (projects created from late 2026) */
+const serverKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || (() => { try { return Object.values(JSON.parse(Deno.env.get('SUPABASE_SECRET_KEYS') ?? '{}'))[0] as string } catch { return '' } })()
+const admin = createClient(Deno.env.get('SUPABASE_URL')!, serverKey, { auth: { persistSession: false } })
 /** only these models may be asked for through Leaf's key */
 const MODELS = new Set(['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash'])
 const MAX_BODY = 2_000_000
