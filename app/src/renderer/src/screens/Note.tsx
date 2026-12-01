@@ -23,6 +23,8 @@ import { SummaryWaiting } from '../components/SummaryWaiting'
 import { Editor } from '../components/Editor'
 import { mergeNoteView } from '../noteMerge'
 import { Transcript } from '../components/Transcript'
+import { LeafPanel } from '../components/LeafPanel'
+import { LeafRecordingAids } from '../components/LeafRecordingAids'
 import { Ask } from '../components/Chat'
 import { LevelBars } from '../components/LevelBars'
 import { RecordingTime } from '../components/RecordingTime'
@@ -126,6 +128,11 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   const picked = useRef(readingViews.has(id))
   const typing = useRef(false)
   const [primaryState, setPrimary] = useState<'transcript' | 'notes'>(() => readingViews.get(id)?.primary ?? 'notes')
+  // Leaf: the Leaf tab (zoom, focus, diagrams, study, actions) and a transcript jump from one of its sources (R11)
+  const [leafOpen, setLeafOpen] = useState(false)
+  const leafButton = useRef<HTMLButtonElement>(null)
+  const [leafAt, setLeafAt] = useState<{ ms: number; seq: number }>()
+  useEffect(() => { setLeafOpen(false); setLeafAt(undefined) }, [id])
   // If recording removes the selected Summary tab, show Transcript in that same render.
   const primary = instantSummary ? 'notes' : view === 'enhanced' && !hasEnhanced ? 'transcript' : primaryState
   const readingScroll = useScrollMemory<HTMLElement>(`note/${id}/${view}`, !!m && !!notes && primary === 'notes')
@@ -253,7 +260,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     const tabs = primaryTabs.current
     if (!tabs) return
     const position = () => {
-      const active = (primary === 'transcript' ? transcriptButton : view === 'enhanced' && summaryButton.current ? summaryButton : notesButton).current
+      const active = (leafOpen && leafButton.current ? leafButton : primary === 'transcript' ? transcriptButton : view === 'enhanced' && summaryButton.current ? summaryButton : notesButton).current
       if (!active) return
       const tab = active.getBoundingClientRect(), row = tabs.getBoundingClientRect()
       const x = getComputedStyle(tabs).direction === 'rtl' ? tab.right - row.right : tab.left - row.left
@@ -263,9 +270,9 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     position()
     const resize = new ResizeObserver(position)
     resize.observe(tabs)
-    for (const button of [transcriptButton.current, notesButton.current, summaryButton.current]) if (button) resize.observe(button)
+    for (const button of [transcriptButton.current, notesButton.current, summaryButton.current, leafButton.current]) if (button) resize.observe(button)
     return () => resize.disconnect()
-  }, [primary, view, m?.state, notes?.status])
+  }, [primary, view, m?.state, notes?.status, leafOpen])
 
   const summarizing = finishing || summaryPending
   const resumeHandled = useRef(false)
@@ -312,6 +319,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
     void mineSave.flush(); void enhancedSave.flush()
   }
   const pickTab = (next: 'transcript' | 'notes', side?: 'mine' | 'enhanced', pointer = false) => {
+    setLeafOpen(false)
     requestFinish(false)
     const request = ++tabRequest.current
     panelTransition.current?.skipTransition()
@@ -373,7 +381,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
   }
   const hasSummary = !!notes.enhanced?.trim()
   const transcribing=transcriptionBusy(m.transcriptionState)
-  const runTranscript=async(again=false)=>{if(!await saveAll())return;try{const started=await window.yogurt.transcript.run(id,again);if(started)setPrimary('transcript')}catch{toasts.add({title:t("Yogurt couldn't transcribe this file.")})}}
+  const runTranscript=async(again=false)=>{if(!await saveAll())return;try{const started=await window.yogurt.transcript.run(id,again);if(started)setPrimary('transcript')}catch{toasts.add({title:t("Leaf couldn't transcribe this file.")})}}
   const transcriptReason=recording||m.stopSavePending?t('Available after recording'):transcribing?t('Transcribing…'):summarizing?t('Summarizing…'):!hasAudio?t('Audio is unavailable.'):undefined
   const generation = summaryAction({ hasSummary, hasContent: hasTranscript || !!notes.mine.trim(), recording, busy: summarizing, downloading: !!(setup?.notesDownloading || setup?.notesError), trashed })
   if(generation&&transcribing)generation.reason=t('Transcribing…')
@@ -443,7 +451,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
                   </button>}
                 </div>
               </div>
-              {transcribing&&<TranscriptionControl state={m.transcriptionState!} onStop={()=>void window.yogurt.transcript.stop(id).catch(()=>toasts.add({title:t("Yogurt couldn't transcribe this file.")}))}/>}
+              {transcribing&&<TranscriptionControl state={m.transcriptionState!} onStop={()=>void window.yogurt.transcript.stop(id).catch(()=>toasts.add({title:t("Leaf couldn't transcribe this file.")}))}/>}
               <ShareMenu id={id} shown={shown} status={notes.status} hasEnhanced={notes.enhanced != null} beforeUse={saveAll} />
             </div>
           </div>
@@ -457,20 +465,24 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
 
           <div ref={primaryTabs} className="note-primary-tabs" data-summary-arriving={finishRequested && hasEnhanced && !reducedMotion}>
             <div role="tablist" aria-label={t('Meeting view')} className="contents">
-            <button ref={transcriptButton} id="note-transcript-tab" data-testid="note-transcript-toggle" role="tab" aria-selected={primary === 'transcript'} aria-controls="note-transcript-panel"
+            <button ref={transcriptButton} id="note-transcript-tab" data-testid="note-transcript-toggle" role="tab" aria-selected={!leafOpen && primary === 'transcript'} aria-controls="note-transcript-panel"
               tabIndex={primary === 'transcript' ? 0 : -1} onKeyDown={primaryKey} onClick={(e) => pickTab('transcript', undefined, e.detail > 0)}>
               {t('Transcript')}
             </button>
-            <button ref={notesButton} id="note-notes-tab" data-testid="note-notes-tab" role="tab" aria-selected={primary === 'notes' && shown === 'mine'} aria-controls="note-notes-panel"
+            <button ref={notesButton} id="note-notes-tab" data-testid="note-notes-tab" role="tab" aria-selected={!leafOpen && primary === 'notes' && shown === 'mine'} aria-controls="note-notes-panel"
               data-version={shown} tabIndex={primary === 'notes' && shown === 'mine' ? 0 : -1} onKeyDown={primaryKey}
               onClick={(e) => pickTab('notes', 'mine', e.detail > 0)}>
               {t('My notes')}
             </button>
-            {hasEnhanced && <button ref={summaryButton} id="note-summary-tab" data-testid="note-summary-tab" role="tab" aria-selected={primary === 'notes' && shown === 'enhanced'} aria-controls="note-notes-panel"
+            {hasEnhanced && <button ref={summaryButton} id="note-summary-tab" data-testid="note-summary-tab" role="tab" aria-selected={!leafOpen && primary === 'notes' && shown === 'enhanced'} aria-controls="note-notes-panel"
               aria-describedby={summaryPending ? 'note-summary-phase' : undefined}
               tabIndex={primary === 'notes' && shown === 'enhanced' ? 0 : -1} onKeyDown={primaryKey}
               onClick={(e) => pickTab('notes', 'enhanced', e.detail > 0)}>
               {t('Summary')}{summaryPending && <span className="summary-writing-mark" aria-hidden="true" />}
+            </button>}
+            {hasTranscript && !recording && <button ref={leafButton} id="note-leaf-tab" data-testid="note-leaf-tab" role="tab" aria-selected={leafOpen} aria-controls="note-leaf-panel"
+              tabIndex={leafOpen ? 0 : -1} onClick={() => setLeafOpen(true)}>
+              Leaf
             </button>}
             </div>
             {hasEnhanced && summaryPending && <span id="note-summary-phase" hidden>{notes.status === 'waiting' ? t('Preparing…') : t('Writing the summary')}</span>}
@@ -479,8 +491,10 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
           </div>
         </header>
         {readFailed && <InlineError testId="note-read-error" retry={retryRead} />}
+        {recording && <LeafRecordingAids meetingId={id} paused={!!m.paused} micMuted={['off', 'muting', 'still-off', 'restoring-off'].includes(recorder?.micState ?? 'on')} />}
         <div ref={readingArea} className="note-reading-area">
-          <div ref={panels} className="note-panels">
+          {leafOpen && <div id="note-leaf-panel" role="tabpanel" aria-labelledby="note-leaf-tab" className="min-w-0 flex-1 overflow-auto"><div className="mx-auto w-full max-w-[764px] px-4 pb-16"><LeafPanel meetingId={id} onCite={(ms) => { setLeafAt({ ms, seq: Date.now() }); pickTab('transcript') }} /></div></div>}
+          <div ref={panels} className="note-panels" hidden={leafOpen}>
           <NoteReadingPane active={primary === 'notes'} summary={shown === 'enhanced'} generating={shown === 'enhanced' && ['waiting', 'rewriting', 'handoff', 'reset', 'streaming'].includes(summaryState)} resetting={shown === 'enhanced' && summaryState === 'reset'} writing={shown === 'enhanced' && summaryState === 'streaming'} scroll={readingScroll}>
                 {shown === 'mine' ? <Editor
                   focus={primary === 'notes' && at?.ms === null ? at : undefined} testId="note-mine" label={t('My notes')} className="min-h-[40vh]" markdown={notes.mine} placeholder={t('You can add notes here to guide the summary.')}
@@ -495,14 +509,14 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
                 : !hasAudio && m.transcriptionState === 'error'
                   ? { kind: 'upload', run: () => void openAudioUpload() }
                   : undefined
-            } id={id} processing={transcribing} replacing={!!m.transcriptionAgain} recording={recording} active={primary === 'transcript'} inline toolbar={transcriptToolbar} focus={at?.ms != null ? { ...at, ms: at.ms } : undefined} />
+            } id={id} processing={transcribing} replacing={!!m.transcriptionAgain} recording={recording} active={primary === 'transcript'} inline toolbar={transcriptToolbar} focus={leafAt ?? (at?.ms != null ? { ...at, ms: at.ms } : undefined)} />
           </section>}
           </div>
         </div>
         <footer className="note-footer">
             {m.stopSavePending && (
               <InlineError testId="note-stop-unsaved" className="mt-5">
-                <span>{t("Recording stopped. Yogurt couldn't save when it ended. Keep Yogurt open and try again.")}</span>
+                <span>{t("Recording stopped. Leaf couldn't save when it ended. Keep Leaf open and try again.")}</span>
                 <button data-testid="note-stop-retry" disabled={retryingStop} className="workspace-button" onClick={() => {
                   setRetryingStop(true)
                   void window.yogurt.meetings.retryStopSave(id).then((saved) => {
@@ -519,7 +533,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
               </div>
               <button type="button" className="ghost-btn workspace-icon shrink-0" aria-label={t('Close')} title={t('Close')} onClick={() => {
                 void window.yogurt.notes.dismissPeopleChange(id, attendeeMembership(m.attendees)).catch(() => {
-                  toasts.add({ title: t("Yogurt couldn't make that change. Try again.") })
+                  toasts.add({ title: t("Leaf couldn't make that change. Try again.") })
                 })
               }}><X size={14} aria-hidden="true" /></button>
             </div>
@@ -530,7 +544,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
               <button data-testid="note-save-retry" className="workspace-button" onClick={() => { void saveAll() }}>{t('Try again')}</button>
             </InlineError>
           )}
-          {startFailed && <p role="alert" className="pointer-events-auto mx-auto mt-3 w-fit text-[13px] text-danger">{t("Yogurt couldn't start the notes. Try again in a moment.")}</p>}
+          {startFailed && <p role="alert" className="pointer-events-auto mx-auto mt-3 w-fit text-[13px] text-danger">{t("Leaf couldn't start the notes. Try again in a moment.")}</p>}
           {resumeFailed && <p data-testid="note-resume-failed" role="alert" className="pointer-events-auto mx-auto mt-3 w-fit max-w-[calc(100%-32px)] text-[13px] text-danger">{t("Couldn't resume recording. Your existing note and audio are kept. Try again.")}</p>}
           {pauseFailed && recording && <p role="alert" className="pointer-events-auto mx-auto mt-3 w-fit text-[13px] text-danger">{pauseFailed === 'pause' ? t("Couldn't pause the recording. Try again.") : t("Couldn't resume the recording. Try again.")}</p>}
           {recording && recorder?.meetingId === id && <MicFeedback state={recorder.micState} paused={!!m.paused} />}
@@ -547,7 +561,7 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
               <span aria-hidden="true">·</span>
             </>}
             {minutes != null && <><span data-testid="note-duration">{t('{count} min', { count: minutes })}</span><span aria-hidden="true">·</span></>}
-            {t('Yogurt can make mistakes.')}
+            {t('Leaf can make mistakes.')}
           </div>
           <Ask id={id} recording={recording} anchor={chatAnchor} onSource={onSource} />
           </div>
@@ -615,7 +629,7 @@ function Enhanced({ notes, presentation, disabled, onChange, onBlur, onRetry, fo
   if (presentation === 'failed') {
     return (
       <InlineError testId="note-enhanced-failed">
-        <span>{t("Yogurt couldn't generate this summary.")}</span>
+        <span>{t("Leaf couldn't generate this summary.")}</span>
         <button onClick={onRetry} className="workspace-button">{t('Try again')}</button>
       </InlineError>
     )
@@ -628,7 +642,7 @@ function Enhanced({ notes, presentation, disabled, onChange, onBlur, onRetry, fo
   if (presentation === 'waiting') {
     return (
       <NotesModelWait downloading={(percent) => (
-        <p data-testid="note-enhanced-model-download" role="status" className="text-[15px] text-muted">{t("Your summary is waiting for Yogurt's AI to download.")} {percent && <span className="whitespace-nowrap">{percent}</span>}</p>
+        <p data-testid="note-enhanced-model-download" role="status" className="text-[15px] text-muted">{t("Your summary is waiting for Leaf's AI to download.")} {percent && <span className="whitespace-nowrap">{percent}</span>}</p>
       )}>
         <SummaryWaiting part={status === 'writing' ? notes.part : undefined} />
       </NotesModelWait>
@@ -637,7 +651,7 @@ function Enhanced({ notes, presentation, disabled, onChange, onBlur, onRetry, fo
   return (
     <div data-testid="note-enhanced" data-status={status} className={presentation === 'streaming' ? 'streaming' : ''}>
       {status === 'failed' && <InlineError testId="note-enhanced-rewrite-failed" className="mb-6">
-        <span>{t("Yogurt couldn't regenerate the summary, so your previous version is still shown.")}</span>
+        <span>{t("Leaf couldn't regenerate the summary, so your previous version is still shown.")}</span>
         <button onClick={onRetry} className="workspace-button">{t('Try again')}</button>
       </InlineError>}
       {rewriting && <SummaryWaiting outline={false} part={status === 'writing' ? notes.part : undefined} />}

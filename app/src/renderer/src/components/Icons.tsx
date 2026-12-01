@@ -547,3 +547,6 @@ export const X = icon('X', [
   ['path', { d: 'M17.249325 17.25L6.75 6.750735', key: '0' }],
   ['path', { d: 'M17.25 6.75L6.75069 17.24925', key: '1' }],
 ])
+
+/** Leaf: the Map (three notes, linked) */
+export const LeafMapIcon = icon("LeafMapIcon", [["circle",{"cx":"5","cy":"6","r":"2.5","stroke":"currentColor","key":"0"}],["circle",{"cx":"19","cy":"6","r":"2.5","stroke":"currentColor","key":"1"}],["circle",{"cx":"12","cy":"18","r":"2.5","stroke":"currentColor","key":"2"}],["path",{"d":"M7.5 6H16.5M6.3 8.2L10.7 15.8M17.7 8.2L13.3 15.8","stroke":"currentColor","strokeLinecap":"round","key":"3"}]], 1.75)

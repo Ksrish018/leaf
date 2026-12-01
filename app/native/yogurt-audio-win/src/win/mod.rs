@@ -1,5 +1,5 @@
 //! WASAPI: microphones, the computer's sound (the default output and communication device, or process loopback that
-//! leaves Yogurt out when asked for), device events.
+//! leaves Leaf out when asked for), device events.
 //! Shared mode only, never the communications role or exclusive mode, so a call app keeps its mic just as it was.
 #![allow(non_snake_case)]
 
@@ -352,8 +352,8 @@ pub fn default_outputs() -> Vec<String> {
 
 /// The computer's sound, one stream per output it plays to; more than one is mixed into `them`.
 /// Every output by default: the default output, and the default communication device where Teams plays calls when it
-/// differs (#167), Yogurt's own sound included (Yogurt plays nothing while recording unless asked).
-/// Process loopback, every app except Yogurt (Windows 10 2004 and newer), only on YOGURT_AUDIO_LOOPBACK=process:
+/// differs (#167), Leaf's own sound included (Leaf plays nothing while recording unless asked).
+/// Process loopback, every app except Leaf (Windows 10 2004 and newer), only on YOGURT_AUDIO_LOOPBACK=process:
 /// it heard nothing of the new Teams on the very device it played to on some computers (#35, a Jabra headset).
 pub fn start_system(tx: Sender<Ev>, clock: Clock) -> Result<Vec<Stream>, StartError> {
     if std::env::var("YOGURT_AUDIO_LOOPBACK").as_deref() == Ok("process") {
@@ -393,7 +393,7 @@ fn start_output(lane: usize, id: Option<String>, process: bool, tx: Sender<Ev>, 
                 match process_loopback(parent) {
                     Ok(client) => match initialize(&client, true) {
                         Ok(ch) => {
-                            log("system audio: every app except Yogurt");
+                            log("system audio: every app except Leaf");
                             return Ok((client, ch, true));
                         }
                         Err(e) => log(&format!("process loopback didn't start ({e}): recording the whole output")),
@@ -411,7 +411,7 @@ fn start_output(lane: usize, id: Option<String>, process: bool, tx: Sender<Ev>, 
             let ch = initialize(&client, true).map_err(start_error)?;
             let name = friendly_name(&dev).unwrap_or_default();
             if lane == 0 {
-                log(&format!("system audio: the whole output, Yogurt's own sound included ({name})"));
+                log(&format!("system audio: the whole output, Leaf's own sound included ({name})"));
             } else {
                 log(&format!("system audio: the communication device too, where calls play ({name})"));
             }
@@ -438,7 +438,7 @@ fn start_output(lane: usize, id: Option<String>, process: bool, tx: Sender<Ev>, 
     )
 }
 
-/// The process that started this helper (Yogurt's main process)
+/// The process that started this helper (Leaf's main process)
 pub fn parent_pid() -> u32 {
     unsafe {
         let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) else { return 0 };

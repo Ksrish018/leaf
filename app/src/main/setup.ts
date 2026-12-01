@@ -24,6 +24,9 @@ export type SpeedDeps = {
   save(r: SpeedResult): void
 }
 
+/** Leaf: what notesPath() says when Gemini writes the notes (never a file on disk) */
+export const CLOUD_NOTES = 'gemini:cloud'
+
 export type SetupDeps = {
   getHardware(): Promise<Hardware>
   /** the catalog in this build; never waits on the network */
@@ -38,6 +41,8 @@ export type SetupDeps = {
   /** the first notes model downloads after ready: the waits between tries when it fails (the last one repeats) */
   notesRetryMs?: number[]
   upgradePreference?: { load(): boolean; save(skipped: boolean): void }
+  /** Leaf: notes are written by Gemini (gemini.ts), so no notes model is downloaded; speech and search stay local */
+  cloudNotes?: boolean
   /** Windows and Linux: the speed check picks the speech model (a Mac never has it: turbo, as always) */
   speed?: SpeedDeps
   /** Parakeet for the languages it covers (asr/parakeet.ts); left out: whisper only, as before it existed */
@@ -141,7 +146,7 @@ export class SetupController {
   /** Where the models are, once setup is ready. The notes models show up when their downloads finish. */
   installed(): Installed | undefined { return this.paths }
 
-  notesPath() { return this.paths?.recommendedLlm ?? this.paths?.llm }
+  notesPath() { return this.deps.cloudNotes ? (this.paths ? CLOUD_NOTES : undefined) : this.paths?.recommendedLlm ?? this.paths?.llm }
 
   /** The engine has disposed the old model and successfully loaded this one, inside the serial job queue. */
   notesModelLoaded(path: string) {
@@ -351,7 +356,7 @@ export class SetupController {
       const waitFor: Item[] = pkFirst ? [pk.item, pk.lid] : [macHas ?? asrItem(speed ? keep ?? candidates[0] : asr.model), ...(keepMulti ? [asrItem(keepMulti)] : [])]
       const total = waitFor.reduce((n, i) => n + i.bytes, 0)
       // room for the first notes model too, so it never runs out of disk after ready
-      await this.checkDisk([...waitFor, ...(hasUpgrade ? [] : [starterItem]), embedItem])
+      await this.checkDisk([...waitFor, ...(hasUpgrade || this.deps.cloudNotes ? [] : [starterItem]), embedItem])
 
       let done = 0
       const report = (item: Item, fraction: number) => this.set({ phase: 'downloading', fraction: Math.min(1, (done + item.bytes * fraction) / total) })
@@ -445,8 +450,16 @@ export class SetupController {
         this.paths.recommendedLlm = join(bigger!.dir, bigger!.fileName)
         if (isVerified(starterItem.dir, starterItem.fileName, this.sha(starterItem))) this.paths.llm = join(starterItem.dir, starterItem.fileName)
       }
-      this.set({ phase: 'ready', fraction: 1, notesUpgradeBytes: bigger?.bytes, notesUpgradeSkipped: skipped, notesUpgradeInstalled: hasUpgrade })
-      this.startNotes(starterItem, embedItem)
+      if (this.deps.cloudNotes) {
+        // Leaf: Gemini writes the notes; only the small embedding model (search across meetings) comes down
+        this.backgroundItem = undefined
+        this.set({ phase: 'ready', fraction: 1 })
+        for (const l of this.notesListeners) { try { l() } catch (e) { console.error('notes model listener failed', e) } }
+        this.background = this.startEmbedding(embedItem)
+      } else {
+        this.set({ phase: 'ready', fraction: 1, notesUpgradeBytes: bigger?.bytes, notesUpgradeSkipped: skipped, notesUpgradeInstalled: hasUpgrade })
+        this.startNotes(starterItem, embedItem)
+      }
       if (pk) this.startSpeech({ pk, existing, speed, key, pkRtf, whisperTimed, candidates, asrItem, hw, big: asrItem(asr.model) })
     } catch (err) {
       console.error('setup failed', err)
@@ -548,7 +561,7 @@ export class SetupController {
   }
 
   /**
-   * The first notes model downloads while Yogurt already records: it is tried until it lands (meetings recorded
+   * The first notes model downloads while Leaf already records: it is tried until it lands (meetings recorded
    * meanwhile get their notes then). The bigger one follows.
    */
   private startNotes(first: Item, embed: Item) {
@@ -607,7 +620,7 @@ export class SetupController {
     })()
   }
 
-  /** The bigger notes model downloads while Yogurt is already usable. Failing here is not an error screen. */
+  /** The bigger notes model downloads while Leaf is already usable. Failing here is not an error screen. */
   private startBackground(item: Item): Promise<void> {
     if (this._state.notesUpgradeSkipped || this.upgradeChange || this.paths?.recommendedLlm) return Promise.resolve()
     if (this.upgradeAbort) return this.upgradeDownload!

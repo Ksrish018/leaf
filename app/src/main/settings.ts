@@ -67,7 +67,7 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   recordingsOffAt?: number
   /** the mic to record with (its Core Audio UID); Auto, the Mac's own input, when left out or not plugged in */
   mic?: string
-  /** Calendars excluded from Yogurt's agenda and meeting detection. Others stay visible. */
+  /** Calendars excluded from Leaf's agenda and meeting detection. Others stay visible. */
   hiddenCalendarIds?: string[]
   /** Hide events without a call link; off unless enabled. */
   hideEventsWithoutCallLink?: boolean
@@ -85,7 +85,15 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   /** new versions download by themselves; on unless turned off */
   autoUpdate?: boolean
   /** when the updater last fetched latest*.yml (ms): checks happen about once a day (updates.ts) */
-  lastUpdateCheck?: number }
+  lastUpdateCheck?: number
+  /** Leaf: the person's own Gemini key, encrypted with safeStorage (base64) */
+  geminiKey?: string
+  /** Leaf: own key, or the shared AI with a daily limit */
+  aiMode?: 'own' | 'shared'
+  /** Leaf: the Gemini model for notes (default gemini-3.8-flash) */
+  geminiModel?: string
+  /** Leaf: the language Leaf writes in (R14): English, Hindi or Hinglish */
+  notesLanguage?: 'en' | 'hi' | 'hinglish' }
 
 /** "English only" unless Multi-language was picked */
 export const spokenSetting = (s: Settings): Spoken => spokenOf(s.spoken)
@@ -132,5 +140,5 @@ export function updateSettings(path: string, patch: Partial<Settings>): Settings
   return next
 }
 
-/** The language picked in Settings; the computer's when none (or one Yogurt no longer has) */
+/** The language picked in Settings; the computer's when none (or one Leaf no longer has) */
 export const localeOf = (s: Settings, system: string): string => (isLocale(s.language) ? s.language : system)

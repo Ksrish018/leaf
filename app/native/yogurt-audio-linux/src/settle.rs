@@ -1,6 +1,6 @@
 //! When to reopen a stream after the sound devices change (#152). A Bluetooth headset switching between music
 //! and hands-free mode (WirePlumber's autoswitch) tears its output down and builds it again, and the defaults
-//! flip back and forth for a second or two. Reopening on each change made Yogurt close and open streams all
+//! flip back and forth for a second or two. Reopening on each change made Leaf close and open streams all
 //! through the switch, and the call app lost its devices. So: wait until the changes stop, then reopen only a
 //! stream whose device is really different from the one it was opened on.
 

@@ -4,7 +4,7 @@
 // Opens pairing and prints {"port", "code", "desktopId", "meetings": {name: id}} as one JSON line. Then each JSON line
 // on stdin is a question answered on stdout: {"cmd":"meeting","id"} → {"meeting": {title, trashedAt}},
 // {"cmd":"notes","id"} → {"notes": mine}, {"cmd":"add","title"} → {"added": id}. An import prints {"imported": id, bytes}.
-// Exits when stdin closes. Never touches the real Yogurt profile. Not shipped; test use only.
+// Exits when stdin closes. Never touches the real Leaf profile. Not shipped; test use only.
 import { build } from 'esbuild'
 import { mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'

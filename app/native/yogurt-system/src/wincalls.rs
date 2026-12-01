@@ -123,7 +123,7 @@ fn node(el: &IUIAutomationElement, depth: usize, budget: &mut i32) -> Value {
     Value::Object(n)
 }
 
-/// The watch: read the apps asked about every `every_ms`, until Yogurt closes stdin (or dies, which closes it too)
+/// The watch: read the apps asked about every `every_ms`, until Leaf closes stdin (or dies, which closes it too)
 pub fn watch(every_ms: u64, ids: &[String]) -> ! {
     std::thread::spawn(|| {
         let mut sink = Vec::new();
@@ -184,7 +184,7 @@ fn read_once(u: &Uia, ids: &[String], last: &mut Option<u64>) -> Value {
             Look::Call => return json!({ "t": t, "app": id, "windows": [{ "title": title, "tree": tree }] }),
             // it did not answer in time: the other windows would be as slow, so this reading is skipped
             Look::Slow => return json!({ "t": t, "error": "slow-call-window" }),
-            // minimised or on another desktop: kept, and Yogurt is told the call is not over (#83: auto end on Windows)
+            // minimised or on another desktop: kept, and Leaf is told the call is not over (#83: auto end on Windows)
             Look::Hidden => return json!({ "t": t, "error": "no-call-window", "hidden": true }),
             Look::Gone => {
                 *last = None;

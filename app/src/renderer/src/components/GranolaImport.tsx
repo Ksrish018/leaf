@@ -20,7 +20,7 @@ export function GranolaPrompt() {
   if (!visible) return null
   return <section className="settings-group granola-prompt" aria-labelledby="granola-prompt-title">
     <h2 className="settings-label" id="granola-prompt-title">{t('Bring your notes from Granola')}</h2>
-    <p className="settings-description">{t("Sign in to Granola and Yogurt brings in your meetings.")}</p>
+    <p className="settings-description">{t("Sign in to Granola and Leaf brings in your meetings.")}</p>
     <div className="settings-backup-actions">
       <button className="workspace-button" onClick={() => window.yogurt.nav.go('/settings/import')}>{t('Import notes')}</button>
       <button className="ghost-btn" onClick={() => void window.yogurt.granola.dismiss().then(() => setVisible(false), () => setError(true))}>{t('Not now')}</button>
@@ -91,7 +91,7 @@ export function useGranolaImport() {
 
 export function quotaMessage(until: number) {
   const time = new Intl.DateTimeFormat(language(), { timeStyle: 'short' }).format(until)
-  return t("Granola paused the import. Yogurt will try again at {time}.", { time })
+  return t("Granola paused the import. Leaf will try again at {time}.", { time })
 }
 
 export function GranolaMethodPicker({ method, onChange, disabled = false }: { method: GranolaMethod; onChange(method: GranolaMethod): void; disabled?: boolean }) {
@@ -144,7 +144,7 @@ function GranolaMethods() {
   const found = method === 'key' && status?.available != null ? status.available : null
   const feedback = matching || !!error
   const description = method === 'connect'
-    ? status?.connected ? t('Connected') : t("Sign in to Granola and Yogurt brings in your meetings.")
+    ? status?.connected ? t('Connected') : t("Sign in to Granola and Leaf brings in your meetings.")
     : method === 'csv' ? t("Works on any Granola plan. In Granola, open Settings → Profile → Generate CSV, then choose the file Granola emails you.")
     : t("For Granola Business and Enterprise. In Granola, open Settings → Connectors → API keys and create a key.")
   const label = problem ? t('Try again') : result ? t('Import again')

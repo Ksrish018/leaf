@@ -1,20 +1,20 @@
-// yogurt-mcp: what an AI app on this Mac (Claude, Cursor, …) starts to read Yogurt's meetings over MCP.
-// It only passes messages: the AI app's stdin to Yogurt's socket in the profile folder, and Yogurt's answers to stdout.
-// The MCP server itself is in the app (src/main/mcp). Yogurt not open: it is opened in the background first, unless
+// yogurt-mcp: what an AI app on this Mac (Claude, Cursor, …) starts to read Leaf's meetings over MCP.
+// It only passes messages: the AI app's stdin to Leaf's socket in the profile folder, and Leaf's answers to stdout.
+// The MCP server itself is in the app (src/main/mcp). Leaf not open: it is opened in the background first, unless
 // the person quit it themselves (#147).
-// Yogurt restarting (an update, Restart Yogurt) doesn't end the AI app's session: the helper waits for the new Yogurt,
+// Leaf restarting (an update, Restart Leaf) doesn't end the AI app's session: the helper waits for the new Leaf,
 // says the AI app's initialize again and keeps its answer to itself. An AI app never reconnects a helper that exited.
 import Foundation
 
 setvbuf(stdout, nil, _IONBF, 0)
-// a write to a Yogurt that just went away fails instead of killing the helper
+// a write to a Leaf that just went away fails instead of killing the helper
 signal(SIGPIPE, SIG_IGN)
 func fail(_ s: String) -> Never { FileHandle.standardError.write((s + "\n").data(using: .utf8)!); exit(1) }
 
 let env = ProcessInfo.processInfo.environment
-let profile = env["YOGURT_USER_DATA"] ?? (NSHomeDirectory() + "/Library/Application Support/Yogurt")
+let profile = env["YOGURT_USER_DATA"] ?? (NSHomeDirectory() + "/Library/Application Support/Leaf")
 let path = profile + "/mcp.sock"
-/// Yogurt leaves this in the profile when the person quits it, and removes it when they open it again (#147)
+/// Leaf leaves this in the profile when the person quits it, and removes it when they open it again (#147)
 let quitMarker = profile + "/" + "quit-by-user"
 func quitByPerson() -> Bool { FileManager.default.fileExists(atPath: quitMarker) }
 
@@ -24,7 +24,7 @@ func connectOnce() -> Int32? {
   var addr = sockaddr_un()
   addr.sun_family = sa_family_t(AF_UNIX)
   let bytes = Array(path.utf8)
-  guard bytes.count < MemoryLayout.size(ofValue: addr.sun_path) else { fail("Yogurt's folder path is too long for its connection.") }
+  guard bytes.count < MemoryLayout.size(ofValue: addr.sun_path) else { fail("Leaf's folder path is too long for its connection.") }
   withUnsafeMutableBytes(of: &addr.sun_path) { buf in for (i, b) in bytes.enumerated() { buf[i] = b }; buf[bytes.count] = 0 }
   let ok = withUnsafePointer(to: &addr) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(fd, $0, socklen_t(MemoryLayout<sockaddr_un>.size)) } }
   if ok == 0 { return fd }
@@ -41,7 +41,7 @@ func writeAll(_ fd: Int32, _ bytes: ArraySlice<UInt8>) -> Bool {
   return true
 }
 
-/// Yogurt's socket within tries half-seconds, unless the person quit it.
+/// Leaf's socket within tries half-seconds, unless the person quit it.
 func waitForYogurt(tries: Int) -> Int32? {
   for _ in 0..<tries {
     if quitByPerson() { return nil }
@@ -53,9 +53,9 @@ func waitForYogurt(tries: Int) -> Int32? {
 
 var fd = connectOnce()
 if fd == nil && env["YOGURT_MCP_NO_LAUNCH"] == nil {
-  // the person quit Yogurt: an AI app doesn't bring it back until they open it themselves (#147)
-  if quitByPerson() { fail("Yogurt is closed. Open Yogurt to use your meetings.") }
-  // -g: in the background, so starting a chat never pulls Yogurt in front; --hidden: and Yogurt opens no window (#54)
+  // the person quit Leaf: an AI app doesn't bring it back until they open it themselves (#147)
+  if quitByPerson() { fail("Leaf is closed. Open Leaf to use your meetings.") }
+  // -g: in the background, so starting a chat never pulls Leaf in front; --hidden: and Leaf opens no window (#54)
   // --started-by=ai-app: and it watches for no calls until the person opens it (#147)
   let open = Process()
   open.executableURL = URL(fileURLWithPath: "/usr/bin/open")
@@ -63,14 +63,14 @@ if fd == nil && env["YOGURT_MCP_NO_LAUNCH"] == nil {
   try? open.run(); open.waitUntilExit()
   fd = waitForYogurt(tries: 60)
 }
-guard let first = fd else { fail("Yogurt isn't running, and it couldn't be opened. Open Yogurt, then try again.") }
+guard let first = fd else { fail("Leaf isn't running, and it couldn't be opened. Open Leaf, then try again.") }
 
 // sock and initialize change together, under state
 let state = NSCondition()
 var sock = first
 var initialize: [UInt8]?
 
-// Yogurt's answers → stdout; Yogurt going away for good ends the helper
+// Leaf's answers → stdout; Leaf going away for good ends the helper
 Thread.detachNewThread {
   var buf = [UInt8](repeating: 0, count: 65536)
   var current = first
@@ -98,7 +98,7 @@ Thread.detachNewThread {
   }
 }
 
-// the AI app's messages → Yogurt, a whole line at a time so none is cut in two by a restart;
+// the AI app's messages → Leaf, a whole line at a time so none is cut in two by a restart;
 // the app closing stdin ends the session
 var buf = [UInt8](repeating: 0, count: 65536)
 var pending: [UInt8] = []

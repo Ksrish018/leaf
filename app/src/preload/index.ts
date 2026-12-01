@@ -7,6 +7,24 @@ import { phoneCompanionOn, type CompanionStatus } from '../shared/companion'
 import type { AutoExportState, ChatView, ConversationSummary, ConversationView, NoteView, PromptAction, SetupState, UpdateStatus, WidgetView, YogurtApi } from '../shared/types'
 
 const api: YogurtApi = {
+  leaf: {
+    feature: (id, req, o) => ipcRenderer.invoke('leaf:feature', id, req, o),
+    actions: (id) => ipcRenderer.invoke('leaf:actions', id),
+    setActionDone: (id, done) => ipcRenderer.invoke('leaf:action-done', id, done),
+    carryOver: (id) => ipcRenderer.invoke('leaf:carry-over', id),
+    map: () => ipcRenderer.invoke('leaf:map'),
+    placeCard: (id, x, y) => ipcRenderer.invoke('leaf:place-card', id, x, y),
+    removeCard: (id) => ipcRenderer.invoke('leaf:remove-card', id),
+    link: (a, b, label) => ipcRenderer.invoke('leaf:link', a, b, label),
+    unlink: (a, b) => ipcRenderer.invoke('leaf:unlink', a, b),
+    flow: (ids, focus) => ipcRenderer.invoke('leaf:flow', ids, focus),
+    ai: {
+      status: () => ipcRenderer.invoke('leaf:ai-status'),
+      setKey: (key) => ipcRenderer.invoke('leaf:ai-set-key', key),
+      setMode: (mode) => ipcRenderer.invoke('leaf:ai-set-mode', mode),
+      setLanguage: (l) => ipcRenderer.invoke('leaf:ai-set-language', l),
+    },
+  },
   reportRendererError: report => ipcRenderer.send('renderer:error', report),
   platform: process.platform,
   os: platformOf(process.platform, process.env),

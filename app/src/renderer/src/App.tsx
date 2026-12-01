@@ -1,4 +1,5 @@
 import { ReadError } from './components/InlineError'
+import { LeafMap } from './screens/LeafMap'
 import { LoadingContent } from './components/LoadingContent'
 import { MeetingListLoading } from './screens/Home'
 import { StartRecording } from './components/StartRecording'
@@ -100,7 +101,7 @@ export function App() {
   useEffect(() => { void window.yogurt.onboarding.plan().then(setPlan, () => setPlan({ intro: false, steps: [] })) }, [])
   const firstRunDone = !!plan && !plan.intro && !plan.granola && plan.steps.length === 0
   const ready = setup?.phase === 'ready' && firstRunDone
-  // the launch screen: up while Yogurt starts, and once it has shown, long enough to be seen
+  // the launch screen: up while Leaf starts, and once it has shown, long enough to be seen
   // a later launch also waits for the models on disk to be checked
   const booted = !!setup && !!plan && !(setup.phase === 'checking' && firstRunDone)
   const [holding, setHolding] = useState(true)
@@ -228,6 +229,7 @@ export function App() {
     onResumeRequested={resumeRequested ? () => { setResumeRequested(false); rememberRoute(route) } : undefined}
     folderSuggestion={suggestedFolder ? { folder: suggestedFolder, dismiss: () => dismissFolderSuggestion(noteId) } : undefined} />
     : chatId !== undefined ? <ChatPage id={chatId} go={go} openSource={openSource} />
+    : route === '/map' ? <LeafMap go={go} />
     : trash ? <Trash open={open} /> : folderScreen || <Home open={open} openSearch={openSearch} openFolder={(id) => go(`/folder/${id}`)} agendaJump={agendaJump} searching={searching} />
   const mac = window.yogurt.platform === 'darwin'
   const startupError = !setup && setupFailed

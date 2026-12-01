@@ -92,7 +92,7 @@ pub enum Look {
     Call,
     /// it did not answer in time: nothing can be told
     Slow,
-    /// minimised or on another desktop: Yogurt must not take that for the call ending (#83)
+    /// minimised or on another desktop: Leaf must not take that for the call ending (#83)
     Hidden,
     /// open and in sight, with no call controls: the call is over
     Gone,

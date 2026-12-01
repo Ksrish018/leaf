@@ -16,7 +16,7 @@ const CONTEXT = 32_768, MIN_CONTEXT = 8192
 const STEP_MS = { probe: 120_000, load: 600_000, chat: 600_000 }
 
 const profile = mkdtempSync(join(tmpdir(), 'yogurt-engine-model-'))
-app.setName('Yogurt Engine Model Smoke')
+app.setName('Leaf Engine Model Smoke')
 app.setPath('userData', profile)
 
 app.whenReady().then(async () => {
@@ -27,7 +27,7 @@ app.whenReady().then(async () => {
   if (process.platform === 'linux' && !shim) throw new Error('libyogurt-bigalloc.so was not found next to the app')
   const env = { ...(shim ? { LD_PRELOAD: shim } : {}), ...(gpuOff ? { YOGURT_ENGINE_GPU: 'off' } : {}) }
   const child = utilityProcess.fork(join(resolve(archive), 'out/main/engine.js'), [], {
-    serviceName: 'Yogurt Engine Model Smoke', stdio: 'pipe', ...(Object.keys(env).length ? { env: { ...process.env, ...env } } : {}),
+    serviceName: 'Leaf Engine Model Smoke', stdio: 'pipe', ...(Object.keys(env).length ? { env: { ...process.env, ...env } } : {}),
   })
   child.stdout.on('data', (c) => process.stdout.write(`[engine] ${c}`))
   child.stderr.on('data', (c) => process.stderr.write(`[engine] ${c}`))
