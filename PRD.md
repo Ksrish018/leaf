@@ -207,3 +207,19 @@ Harness: Vitest for code checks (K1–K2, K5–K7 with fixtures), a SQL script f
 **Open questions:** two-way multi-device sync (v2); whether friends need edit rights; daily cap values after a week of real usage.
 
 **Credits:** Leaf is based on Yogurt by Frigade (MIT). See LICENSE and THIRD_PARTY_NOTICES.md.
+
+## Status (1 Dec 2026)
+
+| # | Status | Evidence |
+|---|---|---|
+| C0 | Not started | Needs the owner's next 10 meetings logged in `docs/baseline.csv` |
+| C1 | Done | Builds and runs on Windows (fake and real mode); renamed Leaf; on GitHub |
+| C2 | Done | `gemini.ts` + 7 tests; no local notes model download in real mode |
+| C3 | Done | Zoom, Focus, Diagrams, Study, Actions, sources, Hinglish, carry-over, Map; 36 unit tests; `e2e/leaf.spec.ts` passes |
+| C3b | Done | Consent notice and audio-health alert; 5 tests incl. the in-person lecture case |
+| C4 | Done, one manual check left | Sign-in, sharing, Shared with me built. Live RLS test passed (K3): private notes 0, forged writes refused, shared notes read-only, signed-out refused. Real inbox sign-in to be tried by the owner |
+| C5 | Done | `gemini-proxy` deployed; cap test passed (K4): calls 1-3 allowed, 4-5 refused at a limit of 3; fake/missing tokens get 401 |
+| C6 | Partly | Retries, queue, network allow-list test, RUNBOOK.md done; burst test not yet run |
+| C7 | Partly | K1, K2, K3, K4, K5, K7, K9, K10 covered by tests; K6 (no network in fake mode) and K8 to be automated |
+| C7b | Next | Front-end design pass |
+| C8 | Partly | Windows installer builds locally; GitHub release not yet published |
