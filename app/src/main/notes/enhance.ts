@@ -68,6 +68,8 @@ type PromptInput = {
   spelling?: string
   /** everyone was heard on the one mic (a meeting in a room): every line says "You" whoever spoke */
   oneMic?: boolean
+  /** Leaf: the summary style the person picked; adds an "In short" line, Decisions, Open questions and the style's sections */
+  style?: SummaryStyle
 }
 
 /**
@@ -117,7 +119,9 @@ export function enhancePrompt(i: PromptInput): string {
       : `- Write in ${lang}, headings too.`,
     peopleRule,
     ...(i.spelling ? [i.spelling] : []),
-    '- Markdown only. Start right away with the first "## " topic: no title, no introduction, nothing after the last bullet.',
+    i.style
+      ? '- Markdown only. Begin with one line "**In short:** <what this meeting was and its main outcome, in one sentence>", then the first "## " topic. No title, nothing after the last bullet.'
+      : '- Markdown only. Start right away with the first "## " topic: no title, no introduction, nothing after the last bullet.',
     '- Notes are about the work: customers, deals and prices, numbers, plans, problems, launches, what each person is working on, what was decided. Leave out what was off topic: small talk, greetings, weekends and trips, hobbies, side projects, jokes, gear, errands and other personal chat, and talk about the call itself. Something personal goes in only if the meeting was about it.',
     '- One "## " section per topic, most important first, each named after what it is about in a few specific words (like "Pricing for Acme renewal" or "Desktop app launch", never "Discussion", "Updates" or "Topic 1"). Bring together what was said about one topic at different times. When people took turns giving their own updates, a section per person, like "## Maya\'s updates", works well.',
     '- Under each topic, "- " bullets with real substance: what was said, found, proposed or decided, and why. Keep the concrete details: names of customers and companies, numbers, prices, dates, tools, and who said it when that matters. A bullet is one full point of up to about 20 words, starting with the point (never "The team discussed"). More detail goes in "  - " bullets under it.',
@@ -131,13 +135,16 @@ export function enhancePrompt(i: PromptInput): string {
     ] : []),
     '- Use only what was said or typed. Never make anything up.',
     `- Last, "## Next steps" (in ${i.summaryLanguage ? 'the same language as the rest of the notes' : lang}) only if someone said they would do something after the meeting: one bullet each, as "- **Name:** what they will do, by when" (when only if it was said), "**You:**" for the person these notes are for, plain words for someone without a name, like "**The designer:**". Leave out jokes and personal errands. Otherwise leave the section out.`,
+    ...(i.style ? styleLines(i.style, i.summaryLanguage ? 'the same language as the rest of the notes' : lang) : []),
     '',
     'The shape, with made-up placeholders:',
+    ...(i.style ? ['**In short:** <one sentence>'] : []),
     '## <topic>',
     '- <point>',
     '  - <detail>',
     '## <topic>',
     '- <point>',
+    ...(i.style ? ['## Decisions', '- <decision>', '## Open questions', '- <question>'] : []),
     '## Next steps',
     '- **<Name>:** <task>, by <when>',
     ...rewriteInstruction(i.note),
@@ -219,6 +226,8 @@ export function guessLanguage(text: string, fallback: string): string {
 
 const LIST = /^\s*([-*+]|\d+[.)])\s+/
 const STRUCTURE = /^\s*(#{1,6}\s|[-*+]\s|\d+[.)]\s)/
+/** Leaf: an opening "**In short:** …" line (the label in whatever language the notes are in) */
+const IN_SHORT = /^\s*\*\*[^*\n]{2,40}:\*\*\s+\S/
 const LEAD_IN = /^\s*(?:(?:sure|certainly|of course)[!.,:]?\s*)?(?:here(?: is| are|['’]s)\b.*\b(?:notes|summary|version)\b.*|(?:sure|certainly|of course)[!.:]?)\s*$/i
 const CLOSING = /^\s*(?:let me know if you (?:need|want|would like)\b|let me know if you['’]d like\b|(?:i )?hope (?:this helps|these notes help)\b|feel free to ask\b)/i
 
@@ -234,7 +243,8 @@ export function tidyNotes(md: string, keepProse = false): string {
     while (lines.length && CLOSING.test(lines.at(-1)!)) lines.pop()
     return lines.join('\n').trim()
   }
-  const first = lines.findIndex((l) => STRUCTURE.test(l))
+  // Leaf: the summary may open with one bold-labelled line ("**In short:** …", in any language); keep it
+  const first = lines.findIndex((l, i) => STRUCTURE.test(l) || (i === 0 && IN_SHORT.test(l)))
   if (first === -1) return lines.join('\n').trim()
   let last = lines.length - 1
   while (last > first && !STRUCTURE.test(lines[last]) && !/^\s{2,}\S/.test(lines[last])) last--
@@ -305,6 +315,8 @@ const nextStepsPrompt = (language: string) =>
 
 export type EnhanceInput = {
   signal?: AbortSignal
+  /** Leaf: the summary style (none in the original prompt tests) */
+  style?: SummaryStyle
   meeting: { title: string; attendees: Person[] }; mine: string; segments: Segment[]; language: string | null; note?: string
   /** a locale from Settings; a rewrite note may override it */
   summaryLanguage?: string
@@ -383,7 +395,7 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
   let first = Infinity, last = -Infinity
   for (const s of input.segments) { first = Math.min(first, s.startMs); last = Math.max(last, s.endMs) }
   const minutes = input.segments.length ? (last - first) / 60_000 : undefined
-  const base = { note: input.note, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling: input.words && spellingLine(input.words), oneMic: oneMic(input.segments) }
+  const base = { note: input.note, title: input.meeting.title, attendees: input.meeting.attendees, mine: input.mine, language, summaryLanguage, minutes, me: input.me, spelling: input.words && spellingLine(input.words), oneMic: oneMic(input.segments), ...(input.style ? { style: input.style } : {}) }
   const segments = input.words ? input.segments.map((x) => ({ ...x, text: respell(x.text, input.words!) })) : input.segments
   let transcript = transcriptText(segments)
   let parts = false
@@ -442,4 +454,39 @@ export async function enhance(input: EnhanceInput, llm: Llm, onToken: (text: str
     .then((raw) => cleanTitle(raw, input.me), (e) => { console.error('a title from the notes failed', e); return '' }))
   input.signal?.throwIfAborted()
   return markMine(withoutCopies(md, input.mine), input.mine)
+}
+
+/** Leaf: summary styles. Each adds what that kind of conversation needs on top of the rules above. */
+export type SummaryStyle = 'meeting' | 'lecture' | 'interview' | 'one-on-one' | 'sales' | 'standup' | 'brainstorm'
+export const SUMMARY_STYLES: SummaryStyle[] = ['meeting', 'lecture', 'interview', 'one-on-one', 'sales', 'standup', 'brainstorm']
+
+function styleLines(style: SummaryStyle, lang: string): string[] {
+  const ending = [
+    `- After the topics and before "## Next steps", in ${lang}: "## Decisions", one bullet per decision actually made, said plainly, each only once; and "## Open questions", one bullet per question left unanswered or parked. Leave either section out if there is nothing for it.`,
+    '- In "## Next steps", the name is whoever will do the task, never the person it is sent to or done for ("I will send the draft to Rahul" is a task for the speaker, not for Rahul). When the speaker is not named, use plain words like "**Someone in the meeting:**".',
+  ]
+  const byStyle: Record<SummaryStyle, string[]> = {
+    meeting: [],
+    lecture: [
+      '- This was a lecture or class. Organise the topics as the concepts taught, in the order taught: for each, a plain-words definition, the key points, and any example, formula or case used.',
+      `- Before "## Decisions", add "## Likely exam questions" (in ${lang}): 3 to 5 questions a student should be able to answer from this class, each answerable from the transcript. Decisions and Open questions apply only to anything the lecturer announced (deadlines, readings, assignments) or left open.`,
+    ],
+    interview: [
+      '- This was an interview. Organise the topics by what was assessed (experience, skills, examples given, questions the candidate asked), each with the evidence as said.',
+      '- Never rate, score or recommend the candidate, and never judge them on anything outside the role: record what was said, and leave the decision to the people hiring.',
+    ],
+    'one-on-one': [
+      '- This was a one-to-one. Use these topics when they came up: "## Updates", "## Wins", "## Blockers", "## Feedback" (both ways), "## Growth and goals". Keep personal matters out unless the meeting was about them.',
+    ],
+    sales: [
+      '- This was a sales or customer call. Use these topics when they came up: "## Customer and context", "## Needs and pain points", "## Objections and concerns", "## Pricing and terms discussed", "## Competitors mentioned", each quoting the customer where their exact words matter.',
+    ],
+    standup: [
+      '- This was a stand-up. One "## " topic per person, each with what they finished, what they are doing next and any blocker ("Blocked by: …"). Keep each to a few bullets.',
+    ],
+    brainstorm: [
+      '- This was a brainstorm. Group the ideas into themes as "## " topics; under each, every distinct idea with who proposed it when known, and any pros, cons or votes said. Do not judge the ideas yourself.',
+    ],
+  }
+  return [...byStyle[style], ...ending]
 }

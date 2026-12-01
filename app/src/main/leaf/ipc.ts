@@ -1,11 +1,13 @@
 import { ipcMain } from 'electron'
+import { SUMMARY_STYLES, type SummaryStyle } from '../notes/enhance'
 import type { AiStatus, LeafResult, MapState } from '../../shared/leaf'
 import type { NotesModel } from '../notes/model'
 import type { Queue } from '../notes/queue'
 import { loadSettings, updateSettings } from '../settings'
 import type { Store } from '../store'
-import { GeminiCapError, DEFAULT_GEMINI_MODEL } from '../gemini'
-import { geminiRoute, keyHint, readGeminiKey, saveGeminiKey } from '../leafAi'
+import { GeminiCapError } from '../gemini'
+import { failKind, label, PROVIDERS, type AiProvider } from '../ai/providers'
+import { aiRoute, baseUrlOf, keyHint, modelFor, provider, readKey, saveKey, testProvider } from '../leafAi'
 import { buildLinks, fakeFlow, runFlow, type NoteNode } from './connections'
 import { cacheKey, fakeFeature, numberLines, runFeature, type FeatureRequest, type FeatureResult, type NotesLanguage, type Topics, type Zoom, type Actions } from './features'
 import { carryOver, LeafStore } from './store'
@@ -55,7 +57,7 @@ export function hookLeaf(o: {
       return { ok: true, value }
     } catch (e) {
       console.warn('LEAF', `${req.feature} failed`, errorText(e))
-      return { ok: false, error: errorText(e), cap: e instanceof GeminiCapError }
+      return { ok: false, error: errorText(e), cap: e instanceof GeminiCapError, kind: failKind(e) }
     }
   }
 
@@ -117,21 +119,39 @@ export function hookLeaf(o: {
       if (!value) return { ok: false as const, error: 'Stopped' }
       leaf.saveFlow(ids, focus, value)
       return { ok: true as const, value }
-    } catch (e) { return { ok: false as const, error: errorText(e), cap: e instanceof GeminiCapError } }
+    } catch (e) { return { ok: false as const, error: errorText(e), cap: e instanceof GeminiCapError, kind: failKind(e) } }
   }
 
   // ---- AI settings ----
   const status = (): AiStatus => {
     const s = loadSettings(o.settingsFile)
-    const r = geminiRoute(o.settingsFile, o.shared)
-    return { mode: s.aiMode ?? (readGeminiKey(o.settingsFile) ? 'own' : 'shared'), keyHint: keyHint(readGeminiKey(o.settingsFile)), model: s.geminiModel || process.env.LEAF_GEMINI_MODEL || DEFAULT_GEMINI_MODEL, language: language(), signedIn: !!o.shared(), ...(r.kind === 'none' ? { problem: r.reason } : {}) }
+    const r = aiRoute(o.settingsFile, o.shared)
+    const p = provider(o.settingsFile)
+    return {
+      provider: p,
+      providers: PROVIDERS.map((id) => ({ id, label: label(id), keyHint: keyHint(readKey(o.settingsFile, id)), model: modelFor(s, id) })),
+      baseUrl: baseUrlOf(s),
+      model: modelFor(s, p),
+      // demo mode writes with its own stand-in model, so it counts as connected
+      ready: o.fake || r.kind !== 'none',
+      language: language(), signedIn: !!o.shared(),
+      style: s.summaryStyle ?? 'meeting',
+      ...(r.kind === 'none' && !o.fake ? { problem: r.reason } : {}),
+    }
   }
+  const isProv = (v: unknown): v is AiProvider => PROVIDERS.includes(v as AiProvider)
 
   ipcMain.handle('leaf:feature', (_e, id: unknown, req: unknown, opts: unknown) => isId(id) && req && typeof req === 'object' ? feature(id, req as FeatureRequest, !!(opts as { fresh?: boolean } | undefined)?.fresh) : { ok: false, error: 'Bad request' })
   ipcMain.handle('leaf:actions', (_e, id: unknown) => isId(id) ? leaf.actions(id) : [])
   ipcMain.handle('leaf:action-done', (_e, id: unknown, done: unknown) => { if (Number.isInteger(id)) leaf.setDone(Number(id), !!done) })
   ipcMain.handle('leaf:carry-over', (_e, id: unknown) => { const m = isId(id) ? o.store.meeting(id) : undefined; return m ? carryOver(m, leaf.openByMeeting(), (x) => o.store.meeting(x), o.me()) : [] })
   ipcMain.handle('leaf:map', () => mapState())
+  /** the front page's counts: notes, open action items, notes on the Map */
+  ipcMain.handle('leaf:overview', () => {
+    const notes = (o.store.db.prepare('SELECT count(*) AS n FROM meetings WHERE trashed_at IS NULL').get() as { n: number }).n
+    const open = [...leaf.openByMeeting().values()].reduce((n, xs) => n + xs.length, 0)
+    return { notes, openActions: open, onMap: leaf.cards().length, links: leaf.links().length, me: o.me() }
+  })
   ipcMain.handle('leaf:place-card', async (_e, id: unknown, x: unknown, y: unknown) => {
     if (!isId(id)) return
     const first = !leaf.cards().some((c) => c.meetingId === id)
@@ -144,10 +164,26 @@ export function hookLeaf(o: {
   ipcMain.handle('leaf:unlink', (_e, a: unknown, b: unknown) => { if (isId(a) && isId(b)) leaf.unlink(a, b) })
   ipcMain.handle('leaf:flow', (_e, ids: unknown, focus: unknown) => Array.isArray(ids) ? flow(ids, typeof focus === 'string' && focus.trim() ? focus.trim() : undefined) : { ok: false, error: 'Bad request' })
   ipcMain.handle('leaf:ai-status', () => status())
-  ipcMain.handle('leaf:ai-set-key', (_e, key: unknown) => {
-    try { saveGeminiKey(o.settingsFile, typeof key === 'string' ? key : null); return { ok: true, value: status() } } catch (e) { return { ok: false, error: errorText(e) } }
+  ipcMain.handle('leaf:ai-set-key', (_e, p: unknown, key: unknown) => {
+    if (!isProv(p)) return { ok: false, error: 'Unknown AI' }
+    try { saveKey(o.settingsFile, p, typeof key === 'string' ? key : null); return { ok: true, value: status() } } catch (e) { return { ok: false, error: errorText(e) } }
   })
-  ipcMain.handle('leaf:ai-set-mode', (_e, mode: unknown) => { if (mode === 'own' || mode === 'shared') updateSettings(o.settingsFile, { aiMode: mode }); return status() })
+  ipcMain.handle('leaf:ai-set-provider', (_e, p: unknown) => { if (isProv(p)) updateSettings(o.settingsFile, { aiProvider: p, aiMode: undefined }); return status() })
+  ipcMain.handle('leaf:ai-set-model', (_e, p: unknown, model: unknown) => {
+    if (isProv(p) && typeof model === 'string') updateSettings(o.settingsFile, { aiModels: { ...loadSettings(o.settingsFile).aiModels, [p]: model.trim().slice(0, 120) } })
+    return status()
+  })
+  ipcMain.handle('leaf:ai-set-base-url', (_e, url: unknown) => {
+    if (typeof url === 'string' && (!url.trim() || /^https?:\/\/[^\s]+$/i.test(url.trim()))) updateSettings(o.settingsFile, { openaiBaseUrl: url.trim() || undefined })
+    return status()
+  })
+  /** checks a key (pasted, or the saved one) and lists the models it can use */
+  ipcMain.handle('leaf:ai-test', async (_e, p: unknown, key: unknown, url: unknown) => {
+    if (!isProv(p)) return { ok: false, error: 'Unknown AI' }
+    const k = typeof key === 'string' && key.trim() ? key.trim() : readKey(o.settingsFile, p)
+    return testProvider(p, k, typeof url === 'string' ? url : baseUrlOf(loadSettings(o.settingsFile)))
+  })
+  ipcMain.handle('leaf:ai-set-style', (_e, st: unknown) => { if (SUMMARY_STYLES.includes(st as SummaryStyle)) updateSettings(o.settingsFile, { summaryStyle: st as SummaryStyle }); return status() })
   ipcMain.handle('leaf:ai-set-language', (_e, l: unknown) => { if (LANGS.includes(l as NotesLanguage)) updateSettings(o.settingsFile, { notesLanguage: l as NotesLanguage }); return status() })
 
   return { leaf }

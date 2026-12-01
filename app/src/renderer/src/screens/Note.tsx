@@ -24,6 +24,7 @@ import { Editor } from '../components/Editor'
 import { mergeNoteView } from '../noteMerge'
 import { Transcript } from '../components/Transcript'
 import { LeafPanel } from '../components/LeafPanel'
+import { ConnectAiSheet } from '../components/LeafAiSettings'
 import { LeafRecordingAids } from '../components/LeafRecordingAids'
 import { Ask } from '../components/Chat'
 import { LevelBars } from '../components/LevelBars'
@@ -491,6 +492,8 @@ export function Note({ id, onTitleChange, at, folderSuggestion, onSource, onResu
           </div>
         </header>
         {readFailed && <InlineError testId="note-read-error" retry={retryRead} />}
+        {/* Leaf: a summary that needs an AI says so on every tab, not only under Summary */}
+        {notes?.status === 'failed' && notes.failure && ['no-ai', 'auth', 'cap'].includes(notes.failure.kind) && !(primary === 'notes' && shown === 'enhanced' && !leafOpen) && <div data-testid="note-ai-needed" className="mx-auto mt-2 w-full max-w-[760px] px-4"><SummaryFailed failure={notes.failure} onRetry={requestRewrite} /></div>}
         {recording && <LeafRecordingAids meetingId={id} paused={!!m.paused} micMuted={['off', 'muting', 'still-off', 'restoring-off'].includes(recorder?.micState ?? 'on')} />}
         <div ref={readingArea} className="note-reading-area">
           {leafOpen && <div id="note-leaf-panel" role="tabpanel" aria-labelledby="note-leaf-tab" className="min-w-0 flex-1 overflow-auto"><div className="mx-auto w-full max-w-[764px] px-4 pb-16"><LeafPanel meetingId={id} onCite={(ms) => { setLeafAt({ ms, seq: Date.now() }); pickTab('transcript') }} /></div></div>}
@@ -611,6 +614,26 @@ export function ManualSummary({ disabled, onGenerate }: { disabled: boolean; onG
   </div>
 }
 
+/** Leaf: a failed summary says why, and offers the fix: connect an AI, or try again when a retry can help */
+function SummaryFailed({ failure, onRetry }: { failure?: NoteView['failure']; onRetry: () => void }) {
+  const [connect, setConnect] = useState(false)
+  const needsAi = failure?.kind === 'no-ai' || failure?.kind === 'auth'
+  const headline = failure?.kind === 'no-ai' ? 'Connect an AI to write this summary.'
+    : failure?.kind === 'auth' ? 'Your AI key was rejected.'
+      : failure?.kind === 'cap' ? "Today's shared AI limit is used up."
+        : failure?.kind === 'network' ? "Leaf couldn't reach the AI."
+          : t("Leaf couldn't generate this summary.")
+  return <>
+    <InlineError testId="note-enhanced-failed">
+      <span className="flex flex-col gap-0.5"><span className="font-medium">{headline}</span>{failure?.message && <span data-testid="note-enhanced-failed-reason" className="text-[12px] opacity-80">{failure.message}</span>}</span>
+      {needsAi || failure?.kind === 'cap'
+        ? <button data-testid="note-connect-ai" onClick={() => setConnect(true)} className="workspace-button primary">{failure?.kind === 'cap' ? 'Use my own key' : 'Connect an AI'}</button>
+        : <button onClick={onRetry} className="workspace-button">{t('Try again')}</button>}
+    </InlineError>
+    {connect && <ConnectAiSheet onClose={() => { setConnect(false); void window.yogurt.leaf.ai.status().then((st) => { if (st.ready) onRetry() }) }} />}
+  </>
+}
+
 function Enhanced({ notes, presentation, disabled, onChange, onBlur, onRetry, focus }: { presentation: ReturnType<typeof useSummaryPresentation>; focus?: { match?: string; seq: number }; notes: NoteView; disabled?: boolean; onChange: (md: string) => void; onBlur: () => void; onRetry: () => void }) {
   const { status } = notes
   const handoff = presentation === 'handoff' || presentation === 'reset'
@@ -626,14 +649,7 @@ function Enhanced({ notes, presentation, disabled, onChange, onBlur, onRetry, fo
   useLayoutEffect(() => { if (!handoff) height.current = surface.current?.offsetHeight ?? 0 }, [handoff, rewriting, notes.enhanced])
   // Warm the normal unroll and ink during the fade, so the first words are ready at the handoff.
   const draft = useSmoothText(writing ? notes.draft : '', writing, { minCommitMs: 32 })
-  if (presentation === 'failed') {
-    return (
-      <InlineError testId="note-enhanced-failed">
-        <span>{t("Leaf couldn't generate this summary.")}</span>
-        <button onClick={onRetry} className="workspace-button">{t('Try again')}</button>
-      </InlineError>
-    )
-  }
+  if (presentation === 'failed') return <SummaryFailed failure={notes.failure} onRetry={onRetry} />
   if (presentation === 'stopped') return <div className="summary-stopped">
     <p role="status">{t('Summary stopped.')}</p>
     <button type="button" onClick={onRetry} className="summary-generate flex items-center gap-2.5 rounded-xl px-3 py-2 text-start text-sm whitespace-nowrap text-ink hover:bg-[var(--line)] focus-visible:bg-[var(--line)]"><RotateCcw size={15} aria-hidden="true" className="text-muted" />{t('Generate summary')}</button>

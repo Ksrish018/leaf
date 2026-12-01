@@ -2,7 +2,7 @@
 
 AI meeting and lecture notes you can trust, study from and connect. No bot joins your call.
 
-Leaf records your microphone and call audio on your computer, transcribes it locally, and uses Google Gemini to turn the transcript and your own rough notes into notes where **every line links back to the moment it was said**.
+Leaf records your microphone and call audio on your computer, transcribes it locally, and uses **the AI you choose (Claude, Gemini, OpenAI, or any compatible model, even one running on your own computer)** to turn the transcript and your own rough notes into notes where **every line links back to the moment it was said**.
 
 > Leaf is built on [Yogurt](https://github.com/FrigadeHQ/yogurt) by Frigade (MIT). See [LICENSE](LICENSE) and [docs/YOGURT-README.md](docs/YOGURT-README.md).
 
@@ -16,6 +16,9 @@ Windows may say *"Windows protected your PC"* because the installer isn't code-s
 
 | Feature | What it does |
 |---|---|
+| **Bring your own AI** | Claude, Gemini, OpenAI, OpenRouter, Groq, Mistral, DeepSeek, or a local Ollama / LM Studio. Paste a key, press *Test & save*, pick a model. |
+| **Summary styles** | Every summary opens with *In short* and ends with *Decisions*, *Open questions* and *Next steps*. Styles for meetings, lectures (with likely exam questions), interviews (evidence, no verdicts), 1:1s, sales calls, stand-ups and brainstorms. |
+| **Connectors** | Send a note to **Notion**, **Slack**, any **webhook** (Zapier, Make, n8n) or your **email**, always after you confirm. |
 | **Sources on every line** | Each summary point, quote, task and flashcard shows its timestamp; click it to open the transcript there. Quotes the AI can't back up from the transcript are dropped. |
 | **Summary zoom** | One line → key points → full summary, from the same meeting. |
 | **Focus lens** | Type a person, topic or word and get everything said about it, with quotes. |
@@ -27,18 +30,24 @@ Windows may say *"Windows protected your PC"* because the installer isn't code-s
 | **Consent notice** | A one-line message to paste into the meeting chat so others know you're taking notes. |
 | **Audio health** | An alert if the microphone or call audio goes silent while recording. |
 | **Languages** | Notes in English, हिन्दी (Hindi) or Hinglish. |
+| **A living front page** | A scene that follows the time of day, a swaying peepal leaf shedding a raindrop, and every note with its own generated leaf. Motion stops if your computer asks for less. |
 
 ## Privacy
 
 - Audio and transcription stay on your computer (whisper.cpp / Parakeet).
-- Only transcript text and the notes you typed go to Gemini, with your own key or Leaf's shared AI.
-- Your key is stored encrypted by your operating system and sent only to Google.
+- Only transcript text and the notes you typed go to the AI you connected. With a local model (Ollama, LM Studio) nothing leaves your computer at all.
+- Keys and connector tokens are stored encrypted by your operating system and sent only to their own service.
 
 ## AI
 
-- Notes model: `gemini-3.8-flash` (change in Settings → AI).
-- **Your own key:** get one free at [aistudio.google.com](https://aistudio.google.com) and paste it in Settings → AI.
-- **Leaf shared AI:** sign in and use Leaf's key with a daily limit (coming with cloud accounts).
+Settings → AI → choose a provider, paste a key, **Test & save**. Leaf lists the models your key can use.
+
+| Provider | Default model | Key |
+|---|---|---|
+| Claude (Anthropic) | `claude-opus-5-5` | [console.anthropic.com](https://console.anthropic.com/settings/keys) |
+| Gemini (Google) | `gemini-3.8-flash` | [aistudio.google.com](https://aistudio.google.com/apikey) (free tier) |
+| OpenAI or compatible | your pick | OpenAI, OpenRouter, Groq, Mistral, DeepSeek… or none for Ollama / LM Studio |
+| Leaf shared AI | `gemini-3.8-flash` | none: sign in, daily limit |
 
 ## Build and run
 
@@ -51,7 +60,7 @@ cp app/.env.example app/.env.local   # add GEMINI_API_KEY for development
 pnpm dev                              # or YOGURT_FAKE=1 pnpm dev: no models, no network, no keys
 ```
 
-Tests: `pnpm -C app test` (unit) and `pnpm -C app exec playwright test e2e/leaf.spec.ts` (end to end, fake mode).
+Tests: `pnpm -C app test` (unit), `pnpm -C app exec playwright test e2e/leaf.spec.ts` (end to end, fake mode), and locally `e2e/zz-real.spec.ts` (a real spoken meeting through real speech-to-text and a real AI; needs `GEMINI_API_KEY` in `app/.env.local`).
 
 ## How it was built
 

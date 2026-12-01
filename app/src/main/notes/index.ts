@@ -1,4 +1,6 @@
 import { attendeeMembership as stamp, sameAttendeeMembership } from '../../shared/people'
+import type { SummaryStyle } from './enhance'
+import { failKind, type AiFailKind } from '../ai/providers'
 import type { Meeting, Store } from '../store'
 import type { NotesModel } from './model'
 import type { NoteSaveResult, NoteSide, NoteStatus, NoteView } from '../../shared/types'
@@ -33,6 +35,8 @@ export function hookNotes(p: {
   language: (id: string) => string | null
   /** read when writing, so regenerations use the current default */
   summaryLanguage?: () => string
+  /** Leaf: the summary style picked in Settings */
+  summaryStyle?: () => SummaryStyle | undefined
   onStop: (fn: (m: Meeting) => void) => unknown
   /** a meeting's notes changed: status, draft or saved text */
   send: (v: NoteView) => void
@@ -73,15 +77,17 @@ export function hookNotes(p: {
   }
 
   /** out of date, unless they are being written again on their own right now (then no hint) */
+  /** Leaf: why the last attempt failed, so the screen can say it and offer the fix (cleared by the next attempt) */
+  const failures = new Map<string, { kind: AiFailKind; message: string }>()
   const view = (id: string): NoteView => {
     const n = currentNotes(id)
     const l = live.get(id)
     const saved = edits.get(id)
     const saves = saved && Object.fromEntries(Object.entries(saved).map(([side, edit]) => [side, { revision: edit.revision, status: edit.status, ...(edit.reason ? { reason: edit.reason } : {}) }]))
     const membership = n.enhanced != null && !rewriteTimers.has(id) && !rewriting.has(id) ? changedMembership(id) : null
-    return { meetingId: id, mine: n.mine, enhanced: n.enhanced, edited: n.edited, status: l?.status ?? (n.enhanced != null ? 'done' : 'idle'), draft: l?.draft ?? '', peopleChanged: membership != null && !p.store.attendeeNoticeDismissed(id, membership), ...(l?.part ? { part: l.part } : {}), ...(l?.step ? { step: l.step } : {}), ...(saves ? { saves } : {}) }
+    return { meetingId: id, mine: n.mine, enhanced: n.enhanced, edited: n.edited, status: l?.status ?? (n.enhanced != null ? 'done' : 'idle'), draft: l?.draft ?? '', peopleChanged: membership != null && !p.store.attendeeNoticeDismissed(id, membership), ...(l?.part ? { part: l.part } : {}), ...(l?.step ? { step: l.step } : {}), ...(saves ? { saves } : {}), ...(l?.status === 'failed' && failures.has(id) ? { failure: failures.get(id) } : {}) }
   }
-  const set = (id: string, status: NoteStatus, draft = '', part?: { part: number; of: number }, step?: 'loading') => { live.set(id, { status, draft, part, step }); p.send(view(id)) }
+  const set = (id: string, status: NoteStatus, draft = '', part?: { part: number; of: number }, step?: 'loading') => { if (status !== 'failed') failures.delete(id); live.set(id, { status, draft, part, step }); p.send(view(id)) }
 
   const saveEdit = (id: string, side: NoteSide, md: string, revision?: number, extra?: Pick<NoteView, 'mineFrom'>): NoteSaveResult => {
     const sides = edits.get(id) ?? {}, previous = sides[side]
@@ -145,7 +151,7 @@ export function hookNotes(p: {
       // a generic title (or one made from earlier notes) gets one from these notes; theirs or the calendar's never
       const retitle = (x: Meeting) => x.titleSource === 'generic' || x.titleSource === 'auto'
       let askTitle: ((llm: Llm) => Promise<string>) | undefined
-      const md = await enhance({ signal, meeting: m, mine, segments, language, note, summaryLanguage: p.summaryLanguage?.(), me: p.me?.(), words: meetingWords(m), ...(retitle(m) ? { titleLater: (ask) => { askTitle = ask } } : {}) }, llm, (t) => {
+      const md = await enhance({ signal, meeting: m, mine, segments, language, note, summaryLanguage: p.summaryLanguage?.(), style: p.summaryStyle?.(), me: p.me?.(), words: meetingWords(m), ...(retitle(m) ? { titleLater: (ask) => { askTitle = ask } } : {}) }, llm, (t) => {
         if (quiet || signal.aborted) return
         draft += t
         if (timer) return
@@ -179,6 +185,7 @@ export function hookNotes(p: {
       // stopped for a recording: it runs again after
       if (signal.aborted) { if (!stopped.has(id)) set(id, 'waiting'); throw e }
       console.error('writing the notes failed', id, e)
+      failures.set(id, { kind: failKind(e), message: e instanceof Error ? e.message : String(e) })
       set(id, 'failed')
       throw e
     } finally { if (writingPeople.get(id) === used) writingPeople.delete(id) }

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from 'react'
+import { NoteGlyph } from '../components/LeafHero'
 import { addEdge, Background, Controls, Handle, MiniMap, Position, ReactFlow, ReactFlowProvider, useEdgesState, useNodesState, useReactFlow, type Connection, type Edge, type Node, type NodeProps, type OnSelectionChangeParams } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
 import type { Flow, MapCard, MapState } from '../../../shared/leaf'
@@ -17,6 +18,7 @@ function NoteCard({ data, selected }: NodeProps<Node<CardData>>) {
   return (
     <div data-testid="leaf-map-card" className={`leaf-map-card w-[220px] rounded-xl border bg-float p-3 text-[13px] shadow-[var(--shadow)] ${selected ? 'border-fg' : 'border-line'}`}>
       <Handle type="target" position={Position.Left} />
+      <NoteGlyph seed={card.meetingId} size={30} />
       <div className="text-[11px] text-muted">{day(card.startedAt)}</div>
       <button type="button" className="nodrag mt-0.5 block text-start font-medium hover:underline" onClick={() => open(card.meetingId)}>{card.title}</button>
       {card.topics.length > 0

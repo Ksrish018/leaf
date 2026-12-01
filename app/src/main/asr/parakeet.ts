@@ -52,6 +52,9 @@ const SENTENCE_END = /[.?!…]["'”’)\]]*$/
  * Parakeet gives one run of tokens for a chunk. Words are tokens up to the next one that starts with a space, each with
  * its own times; a line ends where a sentence does. Texts start with a space, like whisper's segments and words.
  */
+/** words a number really is part of ("mp3", "GPT4", "COVID19"), kept joined */
+const GLUED = /^(mp|gpt|covid|iphone|ps|xbox|win|web|ipv|usb|hdmi|wifi|ddr|lte|pci|ios|android|python|es|h|q|v|x|g|k|f|p|a|b|c|d|e)$/i
+
 export function parakeetSegments(tokens: ParakeetToken[]): HeardSegment[] {
   const words: Array<{ word: string; start: number; end: number }> = []
   for (const t of tokens) {
@@ -59,7 +62,11 @@ export function parakeetSegments(tokens: ParakeetToken[]): HeardSegment[] {
     if (!t.text || /^<.*>$/.test(t.text)) continue
     const text = t.text.replaceAll(SPACE, ' ')
     const last = words.at(-1)
-    if (last && !text.startsWith(' ')) { last.word += text; last.end = Math.max(last.end, t.end); continue }
+    // Leaf: Parakeet sends a number with no space marker, which glued it to the word before ("at99 rupees",
+    // "of14 days"). A number after an ordinary word starts a new word; "Q3", "v2", "mp3", "GPT4" stay as they are.
+    const numberAfterWord = !!last && /^\d/.test(text) && /(^|\s)[A-Za-z]{2,}$/.test(last.word) && !GLUED.test(last.word.trim())
+    if (last && !text.startsWith(' ') && !numberAfterWord) { last.word += text; last.end = Math.max(last.end, t.end); continue }
+    if (numberAfterWord) { words.push({ word: ` ${text}`, start: t.start, end: t.end }); continue }
     if (!text.trim()) continue
     words.push({ word: text.startsWith(' ') ? text : ` ${text}`, start: t.start, end: t.end })
   }

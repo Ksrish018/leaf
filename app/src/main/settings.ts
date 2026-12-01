@@ -94,6 +94,18 @@ export type Settings = { theme?: 'light' | 'dark'; language?: string; /** what t
   geminiModel?: string
   /** Leaf: the language Leaf writes in (R14): English, Hindi or Hinglish */
   notesLanguage?: 'en' | 'hi' | 'hinglish'
+  /** Leaf: connectors (Notion token and webhook addresses encrypted with safeStorage) */
+  connectors?: { notionToken?: string; notionParent?: string; slackUrl?: string; webhookUrl?: string }
+  /** Leaf: the summary style (meeting, lecture, interview, one-on-one, sales, standup, brainstorm) */
+  summaryStyle?: 'meeting' | 'lecture' | 'interview' | 'one-on-one' | 'sales' | 'standup' | 'brainstorm'
+  /** Leaf: which AI writes the notes: Leaf's shared AI, Gemini, Claude, or OpenAI / any compatible service */
+  aiProvider?: 'shared' | 'gemini' | 'anthropic' | 'openai'
+  /** Leaf: each provider's key, encrypted with safeStorage (base64) */
+  aiKeys?: Partial<Record<'gemini' | 'anthropic' | 'openai', string>>
+  /** Leaf: the model picked for each provider */
+  aiModels?: Partial<Record<'shared' | 'gemini' | 'anthropic' | 'openai', string>>
+  /** Leaf: an OpenAI-compatible service's address (OpenRouter, Groq, Ollama…); OpenAI itself when empty */
+  openaiBaseUrl?: string
   /** Leaf: the cloud sign-in session, each value encrypted with safeStorage (base64) */
   cloudSession?: Record<string, string> }
 

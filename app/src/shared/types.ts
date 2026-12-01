@@ -36,6 +36,13 @@ export type YogurtApi = {
   leaf: import('./leaf').LeafApi
   /** Leaf's cloud account (shared/cloud.ts) */
   cloud: import('./cloud').CloudApi
+  /** Leaf connectors: send a note to Notion, Slack or a webhook (after the person confirms) */
+  connectors: {
+    status(): Promise<Record<'notion' | 'slack' | 'webhook', { connected: boolean; where?: string }>>
+    save(id: 'notion' | 'slack' | 'webhook', v: { token?: string; parent?: string; url?: string } | null): Promise<{ ok: true; value: Record<'notion' | 'slack' | 'webhook', { connected: boolean; where?: string }> } | { ok: false; error: string }>
+    payload(meetingId: string): Promise<{ title: string; date: string; summaryMd: string; actions: Array<{ task: string; owner: string | null; due: string | null; done: boolean }>; transcript: string } | undefined>
+    send(id: 'notion' | 'slack' | 'webhook', meetingId: string): Promise<{ ok: true; where: string } | { ok: false; error: string }>
+  }
   reportRendererError(report: RendererError): void
   platform: NodeJS.Platform
   /** the computer the screens are for: the real one, or in fake mode the one YOGURT_FAKE_PLATFORM pretends to be (shortcut keys follow it) */
@@ -458,6 +465,8 @@ export type NoteView = {
   step?: 'loading'
   /** Show the notice for a changed attendee list until this membership is dismissed. */
   peopleChanged: boolean
+  /** Leaf: why writing the notes failed (no AI connected, key rejected, daily limit, network…) and what was said */
+  failure?: { kind: 'no-ai' | 'auth' | 'cap' | 'refusal' | 'network' | 'other'; message: string }
   /** the notes were just written again (for new people): what they replaced, so an open editor with no edits since takes them */
   rewrittenFrom?: string
   /** My notes were just changed from the iPhone: what they replaced, so an open editor with no edits since takes them */

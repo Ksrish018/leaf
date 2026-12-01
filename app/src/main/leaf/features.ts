@@ -146,6 +146,7 @@ export function featurePrompt(req: FeatureRequest, lines: Line[], o: { title: st
       }
       return [...head, `Draw ${kinds[req.kind]}.`, ...rules,
         '- Keep it readable: at most 15 nodes, labels under 6 words, no styling, no click handlers, no HTML.',
+        '- No [n] line numbers in the diagram: its labels are plain words.',
         '- Put labels with special characters in double quotes.',
         ...(req.repairError ? [`- Your last diagram did not parse. Fix it. The parser said: ${req.repairError.slice(0, 300)}`, `Last diagram:\n${(req.previous ?? '').slice(0, 3000)}`] : []),
         'Shape: {"title": string, "mermaid": string}'].join('\n')
@@ -225,7 +226,10 @@ export function checkResult(req: FeatureRequest, data: unknown, lines: Line[], a
 /** Mermaid as the renderer will parse it: no fence, no init directives or click handlers (they can run script) */
 export function cleanMermaid(m: string): string {
   return m.replace(/^```(?:mermaid)?\s*/i, '').replace(/```\s*$/, '')
-    .split('\n').filter((l) => !/^\s*(%%\{|click\s|callback\s)/i.test(l)).join('\n').trim()
+    .split('\n').filter((l) => !/^\s*(%%\{|click\s|callback\s)/i.test(l))
+    // line references the model put in a label ("Launch on 15 January [11, 23]")
+    .map((l) => l.replace(/\s*\[\d+(?:\s*,\s*\d+)*\]/g, ''))
+    .join('\n').trim()
 }
 
 /** one feature, start to finish: prompt, answer, one repair if the JSON is broken, checks */

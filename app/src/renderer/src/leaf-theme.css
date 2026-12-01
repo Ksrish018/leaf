@@ -172,3 +172,49 @@ blockquote { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
 
 /* the one-line summary reads like a manuscript heading */
 [data-testid="leaf-zoom"] > p:first-of-type { font-family: var(--font-display); font-size: 24px; line-height: 1.35; }
+
+/* ---- front page: the living scene ----------------------------------------------------------------------------- */
+.leaf-hero { position: relative; overflow: hidden; margin: 8px 0 22px; min-height: 200px; border-radius: 20px; border: 1px solid var(--line); isolation: isolate; }
+.leaf-hero-scene { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.leaf-hero-branch { position: absolute; right: 13%; top: 18px; transform-origin: 50% 0; }
+.leaf-hero-copy { position: relative; padding: 26px 28px 22px; max-width: 70%; }
+.leaf-hero-title { margin: 0; font-family: var(--font-display); font-weight: 400; font-size: 34px; line-height: 1.15; letter-spacing: 0; }
+.leaf-hero-sub { margin: 6px 0 16px; font-size: 14px; }
+.leaf-hero-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.leaf-hero-pill { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 0; font: inherit; font-size: 13px; background: rgba(251, 247, 236, .88); color: #2B2418; box-shadow: var(--shadow-soft); }
+.leaf-hero-pill-warn { background: var(--leaf-seal); color: var(--leaf-seal-ink); font-weight: 600; }
+.leaf-hero-dot { width: 8px; height: 8px; border-radius: 50%; background: #2F6B4F; }
+.leaf-hero-link { min-height: 36px; padding: 0 12px; border-radius: 999px; border: 1px solid rgba(43, 36, 24, .25); background: rgba(251, 247, 236, .5); color: #2B2418; font: inherit; font-size: 13px; }
+.leaf-hero[data-phase="night"] .leaf-hero-link { border-color: rgba(232, 225, 207, .3); background: rgba(232, 225, 207, .08); color: #EFE8D6; }
+.leaf-hero[data-phase="night"] .leaf-hero-pill:not(.leaf-hero-pill-warn) { background: rgba(30, 42, 36, .9); color: #EFE8D6; }
+.leaf-hero[data-phase="night"] .leaf-hero-dot { background: #9CC7A6; }
+
+/* the peepal leaf sways from its stalk; a drop forms at the tip and falls */
+.leaf-living-sway { transform-origin: 57px 3px; transform-box: view-box; animation: leaf-sway 5.5s ease-in-out infinite; }
+.leaf-living-drop { transform-box: fill-box; transform-origin: 50% 0; animation: leaf-drip 4.2s ease-in infinite; }
+@keyframes leaf-sway { 0%, 100% { transform: rotate(-4deg) } 50% { transform: rotate(5deg) } }
+@keyframes leaf-drip { 0%, 55% { transform: translateY(0) scale(.4); opacity: 0 } 65% { transform: translateY(0) scale(1); opacity: 1 } 100% { transform: translateY(70px) scale(1); opacity: 0 } }
+.leaf-rain line { animation: leaf-fall linear infinite; }
+@keyframes leaf-fall { from { transform: translate(0, 0) } to { transform: translate(-36px, 240px) } }
+.leaf-firefly { animation: leaf-glow 3.4s ease-in-out infinite; }
+@keyframes leaf-glow { 0%, 100% { opacity: .1; transform: translate(0, 0) } 50% { opacity: 1; transform: translate(6px, -8px) } }
+.leaf-star { animation: leaf-glow 5s ease-in-out infinite; }
+/* the small logo in the corner sways too */
+.corner-brand { transform-origin: 57% 4%; animation: leaf-sway 7s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .leaf-living-sway, .leaf-living-drop, .leaf-rain line, .leaf-firefly, .leaf-star, .corner-brand { animation: none !important; }
+  .leaf-living-drop { opacity: 1; }
+}
+
+/* ---- each note's own leaves ------------------------------------------------------------------------------------ */
+.leaf-note-cover { position: relative; height: 96px; margin-bottom: 18px; border-radius: 16px; overflow: hidden; border: 1px solid var(--line); background: linear-gradient(120deg, var(--card), var(--float)); }
+.leaf-note-cover-leaf { position: absolute; opacity: .55; animation: leaf-drift 9s ease-in-out infinite; }
+.leaf-note-cover-leaf:nth-child(2n) { animation-duration: 12s; animation-delay: -3s; }
+.leaf-note-cover-main { position: absolute; right: 22px; top: 18px; }
+@keyframes leaf-drift { 0%, 100% { transform: translate(0, 0) rotate(0) } 50% { transform: translate(8px, 6px) rotate(8deg) } }
+@media (prefers-reduced-motion: reduce) { .leaf-note-cover-leaf { animation: none; } }
+.leaf-map-card .leaf-glyph { float: right; margin: -4px -6px 0 6px; }
+
+/* the Connect your AI sheet: wider than Yogurt's small dialogs, with room around its cards */
+.app-modal[data-testid="leaf-connect-ai-sheet"] { width: min(560px, calc(100vw - 40px)); }
+.app-modal[data-testid="leaf-connect-ai-sheet"] [data-testid="leaf-connect-ai"] { padding: 0 20px 20px; }

@@ -6,14 +6,23 @@ export type { Actions, ActionItem, Diagram, DiagramKind, FeatureRequest, Feature
 export type { Flow, FlowStep, Link, LinkKind } from '../main/leaf/connections'
 export type { CarryOver, StoredAction } from '../main/leaf/store'
 
-export type LeafResult<T> = { ok: true; value: T; cached?: boolean } | { ok: false; error: string; /** the shared AI's daily limit was reached */ cap?: boolean }
+export type LeafResult<T> = { ok: true; value: T; cached?: boolean } | { ok: false; error: string; /** the shared AI's daily limit was reached */ cap?: boolean; kind?: AiFailKind }
 
+export type AiProvider = 'shared' | 'gemini' | 'anthropic' | 'openai'
+export type SummaryStyle = 'meeting' | 'lecture' | 'interview' | 'one-on-one' | 'sales' | 'standup' | 'brainstorm'
+export type AiFailKind = 'no-ai' | 'auth' | 'cap' | 'refusal' | 'network' | 'other'
 export type AiStatus = {
-  mode: 'own' | 'shared'
-  /** "•••• Wkq9" when a key is saved */
-  keyHint: string
+  /** the AI writing the notes now */
+  provider: AiProvider
+  providers: Array<{ id: AiProvider; label: string; /** "•••• Wkq9" when a key is saved */ keyHint: string; model: string }>
+  /** an OpenAI-compatible service's address */
+  baseUrl: string
   model: string
+  /** an AI is connected and Leaf can write notes */
+  ready: boolean
   language: NotesLanguage
+  /** how summaries are shaped */
+  style: SummaryStyle
   /** why notes can't be written right now, if they can't */
   problem?: string
   signedIn: boolean
@@ -29,6 +38,8 @@ export type LeafApi = {
   setActionDone(id: number, done: boolean): Promise<void>
   carryOver(meetingId: string): Promise<CarryOver[]>
   map(): Promise<MapState>
+  /** the front page's counts */
+  overview(): Promise<{ notes: number; openActions: number; onMap: number; links: number; me: string }>
   /** puts a note on the map (or moves it) */
   placeCard(meetingId: string, x: number, y: number): Promise<void>
   removeCard(meetingId: string): Promise<void>
@@ -38,8 +49,13 @@ export type LeafApi = {
   flow(meetingIds: string[], focus?: string): Promise<LeafResult<Flow>>
   ai: {
     status(): Promise<AiStatus>
-    setKey(key: string | null): Promise<LeafResult<AiStatus>>
-    setMode(mode: 'own' | 'shared'): Promise<AiStatus>
+    setKey(provider: AiProvider, key: string | null): Promise<LeafResult<AiStatus>>
+    setProvider(provider: AiProvider): Promise<AiStatus>
+    setModel(provider: AiProvider, model: string): Promise<AiStatus>
+    setBaseUrl(url: string): Promise<AiStatus>
+    /** checks a key (the one given, else the saved one) and lists its models */
+    test(provider: AiProvider, key?: string, baseUrl?: string): Promise<{ ok: true; models: string[] } | { ok: false; error: string }>
     setLanguage(language: NotesLanguage): Promise<AiStatus>
+    setStyle(style: SummaryStyle): Promise<AiStatus>
   }
 }

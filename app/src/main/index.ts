@@ -75,11 +75,12 @@ import { setGenericTitles } from './titles'
 import { installAppMenu } from './appMenu'
 import { backendOrder, engineShim, SHIM, UtilityEngine } from './engine'
 import { createNotesModel } from './notes/model'
-import { GeminiEngine } from './gemini'
-import { geminiRoute, loadDevEnv } from './leafAi'
+import { AiEngine } from './gemini'
+import { aiRoute, loadDevEnv } from './leafAi'
 import { hookLeaf } from './leaf/ipc'
 import { createCloud } from './cloud'
 import { hookCloud } from './cloudIpc'
+import { connectorSummary, readConnectors, saveConnector, send as sendToConnector, type NotePayload } from './connectors'
 import { FakeEngine } from './notes/fake'
 import { hookNotes } from './notes'
 import { hookReadAhead, readAheadAllowed } from './notes/readAhead'
@@ -825,7 +826,7 @@ app.whenReady().then(() => {
     ...(saved.notesGpuLayers ? { gpuLayers: saved.notesGpuLayers } : {}), onGpuLayers: (l) => updateSettings(settingsFile, { notesGpuLayers: l }),
   })
   // Leaf: Gemini writes the notes and answers; the local engine only embeds (search across meetings). Fake mode never calls the network (R10)
-  const engine = isFake() ? localEngine : new GeminiEngine({ route: () => geminiRoute(settingsFile, sharedAi), local: localEngine })
+  const engine = isFake() ? localEngine : new AiEngine({ route: () => aiRoute(settingsFile, sharedAi), local: localEngine })
   if (localEngine instanceof UtilityEngine) probeGpu = () => localEngine.probe().then((g) => {
     console.info('NOTES', `graphics: ${g.gpuType || 'none'}${g.gpuNames.length ? ` (${g.gpuNames.join(', ')})` : ''}, ${g.vramTotalGB.toFixed(1)} GB`)
     return g
@@ -857,6 +858,28 @@ app.whenReady().then(() => {
     const v = notes.view(id)
     return { localId: id, title: m.title, startedAt: m.startedAt, notesMd: v.enhanced ?? v.mine, segments: store.segments(id), artefacts: {} }
   } })
+  // Leaf: connectors (Notion, Slack, webhook) and the note as one payload, for sending and for email
+  const notePayload = (id: string): NotePayload | undefined => {
+    const m = store.meeting(id)
+    if (!m) return undefined
+    const v = notes.view(id)
+    const actions = (store.db.prepare('SELECT task, owner, due, done FROM leaf_actions WHERE meeting_id = ? ORDER BY id').all(id) as Array<{ task: string; owner: string | null; due: string | null; done: number }>).map((a) => ({ ...a, done: !!a.done }))
+    const transcript = store.segments(id).filter((x) => !x.hidden).map((x) => `${x.track === 'me' ? 'You' : x.speaker || 'Them'}: ${x.text}`).join('\n')
+    return { title: m.title || 'Untitled', date: new Date(m.startedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }), summaryMd: v.enhanced ?? v.mine, actions, transcript }
+  }
+  ipcMain.handle('connectors:status', () => connectorSummary(settingsFile))
+  ipcMain.handle('connectors:save', (_e, id: unknown, v: unknown) => {
+    if (id !== 'notion' && id !== 'slack' && id !== 'webhook') return { ok: false, error: 'Unknown connector' }
+    try { saveConnector(settingsFile, id, v && typeof v === 'object' ? v as { token?: string; parent?: string; url?: string } : null); return { ok: true, value: connectorSummary(settingsFile) } } catch (e) { return { ok: false, error: e instanceof Error ? e.message : String(e) } }
+  })
+  ipcMain.handle('connectors:payload', (_e, id: unknown) => typeof id === 'string' ? notePayload(id) : undefined)
+  ipcMain.handle('connectors:send', async (_e, id: unknown, meetingId: unknown) => {
+    if (id !== 'notion' && id !== 'slack' && id !== 'webhook' || typeof meetingId !== 'string') return { ok: false, error: 'Bad request' }
+    const p = notePayload(meetingId)
+    if (!p) return { ok: false, error: 'That note is gone' }
+    if (!p.summaryMd.trim()) return { ok: false, error: 'This note has no summary yet.' }
+    return sendToConnector(id, readConnectors(settingsFile), p)
+  })
   // Leaf: zoom, focus, diagrams, study, actions, carry-over, the Map, AI settings
   hookLeaf({ store, model, queue, settingsFile, fake: isFake(), embed: (t) => embedder.query(t), shared: () => sharedAi(), me })
   setup.onEmbedModel(() => void indexer.schedule())
@@ -880,6 +903,8 @@ app.whenReady().then(() => {
     // Windows and Linux: a note waiting while the model loads says so (a Mac shows what it always did)
     showLoading: platform !== 'darwin',
     summaryLanguage: () => summaryLanguageSetting(loadSettings(settingsFile)),
+    // Leaf: richer notes (In short, Decisions, Open questions) in the style picked; Meeting unless changed
+    summaryStyle: () => loadSettings(settingsFile).summaryStyle ?? 'meeting',
     store, queue, model, language: meetingLanguage, onStop: onMeetingStopSaved, named: (id) => callNames.finished(id), earlier: (id) => readAhead.parts(id), me,
     transcribed: async (id) => { await recordingFinished(id); await transcriptFinished(id) },
     send: (v) => win?.webContents.send('notes:changed', v),

@@ -169,3 +169,19 @@ describe('how much audio Parakeet gets at once', () => {
     for (const c of chunks) expect(c.samples.length / 16000).toBeLessThanOrEqual(PARAKEET_MAX_PASS_S)
   })
 })
+
+describe('numbers keep their space (Leaf: "at99 rupees" from a real meeting)', () => {
+  const t = (...pieces: string[]) => pieces.map((p, i) => tok(p, i * 0.1, i * 0.1 + 0.1))
+  const text = (...pieces: string[]) => parakeetSegments(t(...pieces)).map((s) => s.text).join('')
+  it('splits a number from the ordinary word before it', () => {
+    expect(text('▁a', '▁monthly', '▁plan', '▁at', '9', '9', '▁rupees')).toBe(' a monthly plan at 99 rupees')
+    expect(text('▁a', '▁trial', '▁of', '1', '4', '▁days')).toBe(' a trial of 14 days')
+    expect(text('▁on', '▁the', '1', '5', 'th', '▁of', '▁January')).toBe(' on the 15th of January')
+  })
+  it('keeps numbers that belong to the word', () => {
+    expect(text('▁Q', '3', '▁numbers')).toBe(' Q3 numbers')
+    expect(text('▁the', '▁mp', '3', '▁file')).toBe(' the mp3 file')
+    expect(text('▁G', 'PT', '4', '▁answers')).toBe(' GPT4 answers')
+    expect(text('▁COVID', '1', '9')).toBe(' COVID19')
+  })
+})

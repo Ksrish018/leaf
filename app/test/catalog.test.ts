@@ -30,7 +30,10 @@ describe('network access', () => {
     // Leaf: gemini.ts sends transcript text and typed notes (never audio) to Google's Gemini API with the person's own
     // key, or to Leaf's Supabase function for the shared AI (PRD R2, R3).
     // cloud.ts: Leaf's own Supabase project (sign-in, notes the person shares) and a sign-in listener on 127.0.0.1 only.
-    const allowed = new Set(['main/downloader.ts', 'main/proxyFetch.ts', 'main/asr/server.ts', 'main/asr/transcribe.ts', 'main/calendarLink/get.ts', 'main/granola.ts', 'main/granolaMcp.ts', 'main/granolaOAuth.ts', 'main/gemini.ts', 'main/cloud.ts'])
+    // ai/providers.ts: the AI the person connected (Gemini, an OpenAI-compatible service at the address they gave, or
+    // Leaf's shared AI); ai/anthropic.ts reaches Claude through Anthropic's SDK. Text only, never audio.
+    // connectors.ts: Notion, Slack or a webhook the person set up, only when they press Send and confirm.
+    const allowed = new Set(['main/downloader.ts', 'main/proxyFetch.ts', 'main/asr/server.ts', 'main/asr/transcribe.ts', 'main/calendarLink/get.ts', 'main/granola.ts', 'main/granolaMcp.ts', 'main/granolaOAuth.ts', 'main/gemini.ts', 'main/cloud.ts', 'main/ai/providers.ts', 'main/ai/anthropic.ts', 'main/connectors.ts'])
     const calls = files(src).filter((f) => /\.(ts|tsx)$/.test(f))
       .filter((f) => /(?<![.\w]|async )fetch\(|(\?\?|=) fetch\b|net\.request|from 'node:https?'|require\('https?'\)|new WebSocket|XMLHttpRequest|raw\.githubusercontent/.test(readFileSync(f, 'utf8')))
       .map((f) => f.slice(src.length + 1).replaceAll('\\', '/'))

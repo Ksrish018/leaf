@@ -1,4 +1,5 @@
 import type { SettingsSection } from '../../../shared/routes'
+import { LeafConnectorsSettings } from '../components/LeafConnectors'
 import { LeafAccountSettings } from '../components/LeafAccount'
 import { LeafAiSettings } from '../components/LeafAiSettings'
 import { TRASH_DAYS } from '../../../shared/trash'
@@ -250,6 +251,7 @@ export function Settings({ revision = 0, indexing = false, focus, shortcuts }: {
           </LoadingContent></div>
           <LeafAccountSettings />
           <LeafAiSettings />
+          <LeafConnectorsSettings />
           <button data-testid="settings-shortcuts" className="settings-row settings-group" onClick={shortcuts}>
             <span className="settings-label settings-row-copy">{t('Keyboard shortcuts')}</span>
             <span className="settings-row-arrow"><ChevronRight size={15} aria-hidden="true" className="rtl:-scale-x-100" /></span>

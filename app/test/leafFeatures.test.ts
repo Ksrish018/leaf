@@ -122,3 +122,23 @@ describe('carry-over (R15, K9)', () => {
     expect(out[0].items.map((i) => i.task)).toEqual(['Send pricing deck'])
   })
 })
+
+describe('summary shape (Leaf styles)', () => {
+  it('keeps the "In short" line and still drops chatter', async () => {
+    const { tidyNotes, enhancePrompt } = await import('../src/main/notes/enhance')
+    expect(tidyNotes('**In short:** Monthly plan at 99 rupees.\n## Pricing\n- Decided')).toBe('**In short:** Monthly plan at 99 rupees.\n## Pricing\n- Decided')
+    expect(tidyNotes("Here are your notes:\n## Pricing\n- Decided")).toBe('## Pricing\n- Decided')
+    const p = enhancePrompt({ title: 'T', attendees: [], mine: '', transcript: 'You: hi', language: 'English', style: 'lecture' })
+    expect(p).toContain('**In short:**')
+    expect(p).toContain('## Likely exam questions')
+    expect(p).toContain('## Decisions')
+    expect(enhancePrompt({ title: 'T', attendees: [], mine: '', transcript: 'You: hi', language: 'English' })).not.toContain('In short')
+  })
+})
+
+describe('diagram clean-up', () => {
+  it('takes line references out of labels but keeps node shapes', async () => {
+    const { cleanMermaid } = await import('../src/main/leaf/features')
+    expect(cleanMermaid('flowchart TD\n  A["Launch on 15 January [11, 23]"] --> B[Draft email [7]]\n  C[Q3 plan]')).toBe('flowchart TD\n  A["Launch on 15 January"] --> B[Draft email]\n  C[Q3 plan]')
+  })
+})

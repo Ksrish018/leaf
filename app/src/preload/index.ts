@@ -7,6 +7,12 @@ import { phoneCompanionOn, type CompanionStatus } from '../shared/companion'
 import type { AutoExportState, ChatView, ConversationSummary, ConversationView, NoteView, PromptAction, SetupState, UpdateStatus, WidgetView, YogurtApi } from '../shared/types'
 
 const api: YogurtApi = {
+  connectors: {
+    status: () => ipcRenderer.invoke('connectors:status'),
+    save: (id, v) => ipcRenderer.invoke('connectors:save', id, v),
+    payload: (id) => ipcRenderer.invoke('connectors:payload', id),
+    send: (id, meetingId) => ipcRenderer.invoke('connectors:send', id, meetingId),
+  },
   cloud: {
     status: () => ipcRenderer.invoke('cloud:status'),
     onStatus: (cb) => {
@@ -29,6 +35,7 @@ const api: YogurtApi = {
     setActionDone: (id, done) => ipcRenderer.invoke('leaf:action-done', id, done),
     carryOver: (id) => ipcRenderer.invoke('leaf:carry-over', id),
     map: () => ipcRenderer.invoke('leaf:map'),
+    overview: () => ipcRenderer.invoke('leaf:overview'),
     placeCard: (id, x, y) => ipcRenderer.invoke('leaf:place-card', id, x, y),
     removeCard: (id) => ipcRenderer.invoke('leaf:remove-card', id),
     link: (a, b, label) => ipcRenderer.invoke('leaf:link', a, b, label),
@@ -36,9 +43,13 @@ const api: YogurtApi = {
     flow: (ids, focus) => ipcRenderer.invoke('leaf:flow', ids, focus),
     ai: {
       status: () => ipcRenderer.invoke('leaf:ai-status'),
-      setKey: (key) => ipcRenderer.invoke('leaf:ai-set-key', key),
-      setMode: (mode) => ipcRenderer.invoke('leaf:ai-set-mode', mode),
+      setKey: (p, key) => ipcRenderer.invoke('leaf:ai-set-key', p, key),
+      setProvider: (p) => ipcRenderer.invoke('leaf:ai-set-provider', p),
+      setModel: (p, model) => ipcRenderer.invoke('leaf:ai-set-model', p, model),
+      setBaseUrl: (url) => ipcRenderer.invoke('leaf:ai-set-base-url', url),
+      test: (p, key, url) => ipcRenderer.invoke('leaf:ai-test', p, key, url),
       setLanguage: (l) => ipcRenderer.invoke('leaf:ai-set-language', l),
+      setStyle: (st) => ipcRenderer.invoke('leaf:ai-set-style', st),
     },
   },
   reportRendererError: report => ipcRenderer.send('renderer:error', report),

@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { NoteCover } from './LeafHero'
 import { LeafShare } from './LeafShare'
+import { SendTo } from './LeafConnectors'
 import type { Actions, CarryOver, Diagram, DiagramKind, FeatureRequest, FeatureResult, Focus, LeafResult, Source, StoredAction, Study, StudyKind, Zoom } from '../../../shared/leaf'
 
 /**
@@ -18,6 +20,7 @@ export function LeafPanel({ meetingId, onCite }: { meetingId: string; onCite: (m
   useEffect(() => { let live = true; void window.yogurt.leaf.carryOver(meetingId).then((c) => { if (live) setCarry(c) }); return () => { live = false } }, [meetingId])
   return (
     <section data-testid="leaf-panel" className="note-content leaf-panel" aria-label="Leaf">
+      <NoteCover seed={meetingId} title="this note" />
       {carry.length > 0 && <CarryOverBox groups={carry} onChange={() => void window.yogurt.leaf.carryOver(meetingId).then(setCarry)} />}
       <div role="tablist" aria-label="Leaf tools" className="leaf-tabs mb-4 flex flex-wrap gap-1.5">
         {TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} data-testid={`leaf-tab-${k}`} className={`workspace-button ${tab === k ? 'primary' : ''}`} onClick={() => setTab(k)}>{label}</button>)}
@@ -28,7 +31,7 @@ export function LeafPanel({ meetingId, onCite }: { meetingId: string; onCite: (m
         {tab === 'diagrams' && <DiagramView meetingId={meetingId} />}
         {tab === 'study' && <StudyView meetingId={meetingId} onCite={onCite} />}
         {tab === 'actions' && <ActionsView meetingId={meetingId} onCite={onCite} />}
-        {tab === 'share' && <LeafShare meetingId={meetingId} />}
+        {tab === 'share' && <><SendTo meetingId={meetingId} /><div className="mt-6"><h3 className="mb-2 text-[13px] font-medium">Share with friends</h3><LeafShare meetingId={meetingId} /></div></>}
       </div>
     </section>
   )
@@ -146,7 +149,11 @@ let mermaidReady: Promise<typeof import('mermaid').default> | undefined
 const loadMermaid = () => mermaidReady ??= import('mermaid').then((m) => {
   const dark = matchMedia('(prefers-color-scheme: dark)').matches
   // strict: no script, no click handlers, labels as text (K7)
-  m.default.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'neutral', fontFamily: 'inherit' })
+  m.default.initialize({ startOnLoad: false, securityLevel: 'strict', theme: dark ? 'dark' : 'neutral',
+    // measured and drawn in the same font, so labels are never cut off
+    fontFamily: 'Mukta, "Segoe UI", sans-serif', themeVariables: { fontFamily: 'Mukta, "Segoe UI", sans-serif', fontSize: '14px' },
+    // SVG text labels: the app's page styles can't resize them after Mermaid measured them (HTML labels got cut off)
+    htmlLabels: false, flowchart: { htmlLabels: false, wrappingWidth: 200 } })
   return m.default
 })
 

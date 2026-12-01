@@ -1,4 +1,5 @@
 import { GranolaPrompt } from '../components/GranolaImport'
+import { LeafHero } from '../components/LeafHero'
 import { InlineError, ReadError } from '../components/InlineError'
 import { transcriptionLabel } from '../../../shared/transcription'
 import { LoadingContent } from '../components/LoadingContent'
@@ -76,6 +77,7 @@ export function Home({ open, openSearch, openFolder, agendaJump, searching }: { 
     </button>, toolbar)}
     <StartRecording testId="new-note" emptyActions={emptyActions} onGone={() => setCalendarRevision(revision => revision + 1)} />
     <div className="native-library" ref={past.setRoot} tabIndex={-1}>
+      <LeafHero />
       <div className="library-page-heading justify-between">
         <h1>{t('Your meetings')}</h1>
         <button className="ghost-btn home-search" onClick={openSearch} aria-haspopup="dialog" title={`${t('Search meetings')} (${keys('⌘K')})`}>
