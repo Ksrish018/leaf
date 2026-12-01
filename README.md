@@ -6,6 +6,12 @@ Leaf records your microphone and call audio on your computer, transcribes it loc
 
 > Leaf is built on [Yogurt](https://github.com/FrigadeHQ/yogurt) by Frigade (MIT). See [LICENSE](LICENSE) and [docs/YOGURT-README.md](docs/YOGURT-README.md).
 
+## Download
+
+**[Leaf for Windows (64-bit)](https://github.com/Ksrish018/leaf/releases/latest/download/Leaf-windows-x64-setup.exe)** · [all releases](https://github.com/Ksrish018/leaf/releases)
+
+Windows may say *"Windows protected your PC"* because the installer isn't code-signed yet: click **More info → Run anyway**. Leaf updates itself from this page. Mac and Linux builds come later.
+
 ## What Leaf adds
 
 | Feature | What it does |
