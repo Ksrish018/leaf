@@ -45,6 +45,10 @@ test('Leaf: consent card, note features with sources, and the Map', async () => 
     await expect(page.getByTestId('leaf-zoom')).toBeVisible()
     await expect(page.getByTestId('leaf-source').first()).toBeVisible()
     await shot(page, '02-summary-zoom')
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.waitForTimeout(300)
+    await shot(page, '09-note-dark')
+    await page.emulateMedia({ colorScheme: 'light' })
 
     // a source opens the transcript
     await page.getByTestId('leaf-source').first().click()
@@ -86,6 +90,11 @@ test('Leaf: consent card, note features with sources, and the Map', async () => 
     await expect(page.getByTestId('leaf-flow')).toBeVisible()
     await expect(page.getByTestId('leaf-flow')).not.toContainText('Reading', { timeout: 30_000 })
     await shot(page, '06-map-flow')
+    // monsoon night: the same Map in dark mode
+    await page.emulateMedia({ colorScheme: 'dark' })
+    await page.waitForTimeout(300)
+    await shot(page, '08-map-dark')
+    await page.emulateMedia({ colorScheme: 'light' })
 
     // settings: the AI section
     await page.evaluate(() => window.yogurt.nav.go('/settings'))

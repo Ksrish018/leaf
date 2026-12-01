@@ -1,0 +1,174 @@
+/*
+ * Leaf · Monsoon Manuscript (PRD section 10; design concept: palm leaf, ink and rain).
+ * Loaded after Yogurt's styles, so it only redefines tokens and adds Leaf's own touches.
+ * Fonts are bundled (no network): Tiro Devanagari Hindi for headings, Mukta for text; both cover Latin and Devanagari.
+ */
+@import '@fontsource/mukta/400.css';
+@import '@fontsource/mukta/500.css';
+@import '@fontsource/mukta/600.css';
+@import '@fontsource/tiro-devanagari-hindi/400.css';
+
+/* ---- light: parchment and ink ------------------------------------------------------------------------------- */
+html:root, html:root:not(.widget) {
+  --font-sans: "Mukta", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Tiro Devanagari Hindi", Georgia, serif;
+  --bg: #F7F1E3;
+  --chrome: #ECE2CA;
+  --card: #F0E6CF;
+  --float: #FBF7EC;
+  --ink: #2B2418;
+  --heading: #2B2418;
+  --written: #3F3526;
+  --muted: #6B5A3A;
+  --line: #DCCDA8;
+  --accent: #2F6B4F;
+  --primary: #2F6B4F;
+  --primary-ink: #F7F1E3;
+  --primary-hover: #275C43;
+  --accent-soft: #DCE7D6;
+  --focus: #2F6B4F;
+  --status-live: #2F6B4F;
+  --control: #E6DABE;
+  --control-hover: #DED0AF;
+  --control-pressed: #D4C49F;
+  --control-border: transparent;
+  --row-hover: rgba(43, 36, 24, .06);
+  --selected: #DCE7D6;
+  --playback-bg: #DCE7D6;
+  --danger: #B5462F;
+  --danger-ink: #FFF7EC;
+  --danger-soft: #F2DDD3;
+  --danger-control-ink: #8E3422;
+  --pill: #1E2A24;
+  --pill-ink: #EFE8D6;
+  --pill-accent: #9CC7A6;
+  --scrim: rgba(43, 36, 24, .22);
+  --shadow: 0 16px 44px rgba(60, 44, 18, .14), 0 2px 6px rgba(60, 44, 18, .08);
+  --shadow-soft: 0 1px 2px rgba(60, 44, 18, .08);
+  /* Leaf's own */
+  --leaf-seal: #B5462F;
+  --leaf-seal-ink: #FFF7EC;
+  --leaf-turmeric: #E9D3A1;
+  --leaf-turmeric-ink: #4A3410;
+  --leaf-palm: #EAD9B2;
+  --leaf-palm-edge: #CDB27A;
+  --leaf-hole: #F7F1E3;
+  --leaf-rain: rgba(94, 116, 128, .15);
+  --leaf-thread: #B48A3E;
+}
+
+/* ---- dark: monsoon night ------------------------------------------------------------------------------------- */
+@media (prefers-color-scheme: dark) {
+  html:root, html:root:not(.widget) {
+    --bg: #121A16;
+    --chrome: #18221D;
+    --card: #1A251F;
+    --float: #1E2A24;
+    --ink: #E8E1CF;
+    --heading: #EFE8D6;
+    --written: #D8D0BB;
+    --muted: #B9B19C;
+    --line: #2A3830;
+    --accent: #6FA581;
+    --primary: #6FA581;
+    --primary-ink: #0E1511;
+    --primary-hover: #7FB290;
+    --accent-soft: #22352A;
+    --focus: #6FA581;
+    --status-live: #9CC7A6;
+    --control: #24332B;
+    --control-hover: #2C3D33;
+    --control-pressed: #33463B;
+    --row-hover: rgba(232, 225, 207, .06);
+    --selected: #22352A;
+    --playback-bg: #22352A;
+    --danger: #E07A62;
+    --danger-ink: #1A0C08;
+    --danger-soft: #3E241D;
+    --danger-control-ink: #F4B8A8;
+    --scrim: rgba(0, 0, 0, .5);
+    --shadow: 0 18px 48px rgba(0, 0, 0, .45), 0 2px 8px rgba(0, 0, 0, .25);
+    --shadow-soft: 0 1px 2px rgba(0, 0, 0, .2);
+    --leaf-seal: #C9583F;
+    --leaf-seal-ink: #FFF7EC;
+    --leaf-turmeric: #3A3220;
+    --leaf-turmeric-ink: #E9D3A1;
+    --leaf-palm: #E2CF9F;
+    --leaf-palm-edge: #B79A5C;
+    --leaf-hole: #121A16;
+    --leaf-rain: rgba(160, 184, 196, .13);
+    --leaf-thread: #C9A35A;
+  }
+}
+
+/* ---- type ---------------------------------------------------------------------------------------------------- */
+body { font-family: var(--font-sans); font-size: 14px; letter-spacing: 0; }
+:is(h1, h2, h3).leaf-display,
+[data-testid="note-title"],
+.main-window main h1,
+.settings-heading,
+.leaf-panel h2, .leaf-panel h3,
+[data-testid="leaf-flow"] h2,
+[data-testid="leaf-shared"] h1, [data-testid="leaf-shared"] h2 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0;
+}
+[data-testid="note-title"] { font-size: 34px; line-height: 1.15; }
+
+/* ---- rain behind the note's title (stops when the computer asks for less motion) --------------------------------- */
+.note-header { position: relative; isolation: isolate; }
+.note-header::before {
+  content: ""; position: absolute; inset: 52px 0 45% 0; z-index: -1; pointer-events: none;
+  background-image: repeating-linear-gradient(100deg, transparent 0 14px, var(--leaf-rain) 14px 15px, transparent 15px 46px);
+  background-size: 220px 220px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent);
+  mask-image: linear-gradient(to bottom, #000 30%, transparent);
+  animation: leaf-rain 2.6s linear infinite;
+}
+@keyframes leaf-rain { from { background-position: 0 -220px } to { background-position: -40px 0 } }
+@media (prefers-reduced-motion: reduce) { .note-header::before { animation: none; } }
+
+/* ---- the vermilion seal: recording ---------------------------------------------------------------------------- */
+.note-record-action.primary {
+  background: var(--leaf-seal); border-color: var(--leaf-seal); color: var(--leaf-seal-ink); border-radius: 999px; padding-inline: 16px;
+}
+.note-record-action.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--leaf-seal) 88%, black); }
+[data-testid="new-note"] { border-radius: 999px; }
+
+/* ---- turmeric timestamps: where a line came from (R11) ------------------------------------------------------------ */
+.leaf-source { background: var(--leaf-turmeric) !important; color: var(--leaf-turmeric-ink) !important; border-color: transparent !important; border-radius: 6px !important; }
+.leaf-source:hover { filter: brightness(.96); }
+
+/* ---- palm-leaf strips: carry-over, Map notes ----------------------------------------------------------------- */
+[data-testid="leaf-carry-over"], .leaf-map-card {
+  position: relative;
+  background-color: var(--leaf-palm) !important;
+  background-image: repeating-linear-gradient(0deg, rgba(120, 90, 40, .05) 0 1px, transparent 1px 5px);
+  border: 1px solid var(--leaf-palm-edge) !important;
+  border-radius: 14px 40px 14px 40px !important;
+  color: #2B2418 !important;
+  padding-inline-start: 34px !important;
+}
+[data-testid="leaf-carry-over"]::before, .leaf-map-card::before {
+  content: ""; position: absolute; inset-inline-start: 13px; top: 50%; width: 8px; height: 8px; margin-top: -4px;
+  border-radius: 50%; background: var(--leaf-hole); border: 1px solid var(--leaf-palm-edge);
+}
+[data-testid="leaf-carry-over"] .text-muted, .leaf-map-card .text-muted { color: #5C4A28 !important; }
+.leaf-map-card span.rounded-full { border-color: #9C824C !important; }
+
+/* ---- Leaf panel pills and the Map's threads ------------------------------------------------------------------- */
+.leaf-tabs .workspace-button, [data-testid="leaf-diagrams"] .workspace-button, [data-testid="leaf-study"] .workspace-button { border-radius: 999px; }
+/* the Map library's stylesheet loads after this one, so these are one step more specific */
+.main-window .react-flow { --xy-background-pattern-dots-color-default: color-mix(in srgb, var(--muted) 35%, transparent); --xy-edge-stroke-default: var(--leaf-thread); --xy-edge-stroke-width-default: 2; --xy-minimap-background-color-default: var(--chrome); --xy-controls-button-background-color-default: var(--float); --xy-controls-button-color-default: var(--ink); --xy-controls-button-border-color-default: var(--line); }
+.main-window .react-flow { --xy-edge-label-background-color-default: var(--bg); --xy-edge-label-color-default: var(--ink); --xy-minimap-mask-background-color-default: color-mix(in srgb, var(--bg) 60%, transparent); --xy-minimap-node-background-color-default: var(--leaf-palm); --xy-attribution-background-color-default: transparent; }
+.main-window .react-flow__edge-text { fill: var(--ink); font-family: var(--font-sans); }
+.main-window .react-flow__edge-textbg { fill: var(--bg); }
+.main-window .react-flow__minimap { background: var(--chrome); border: 1px solid var(--line); border-radius: 10px; }
+.main-window .react-flow__attribution a { color: var(--muted); }
+/* native controls in Leaf's colours */
+input[type=range], input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
+blockquote { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+
+/* the one-line summary reads like a manuscript heading */
+[data-testid="leaf-zoom"] > p:first-of-type { font-family: var(--font-display); font-size: 24px; line-height: 1.35; }

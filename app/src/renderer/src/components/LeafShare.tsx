@@ -15,7 +15,7 @@ export function LeafShare({ meetingId }: { meetingId: string }) {
   useEffect(() => { if (s?.email) void window.yogurt.cloud.sharedWith(meetingId).then(setWho) }, [s?.email, meetingId])
 
   if (!s) return null
-  if (!s.configured) return <p className="text-[13px] text-dim">Sharing needs Leaf's cloud, which isn't set up in this build yet.</p>
+  if (!s.configured) return <p className="text-[13px] text-muted">Sharing needs Leaf's cloud, which isn't set up in this build yet.</p>
   if (!s.email) return <div data-testid="leaf-share"><p className="mb-3 text-[14px]">Sign in to share this note with friends.</p><SignIn /></div>
 
   const emails = draft.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean)
@@ -32,13 +32,13 @@ export function LeafShare({ meetingId }: { meetingId: string }) {
     </form>
     {confirm && <div role="dialog" aria-label="Confirm sharing" data-testid="leaf-share-confirm" className="mt-3 rounded-xl border border-line p-4 text-[14px]">
       <p className="font-medium">Share this note with {confirm.join(', ')}?</p>
-      <p className="mt-1 text-[13px] text-dim">They'll be able to read the notes and transcript after signing in to Leaf with that email. They can't edit it, and you can remove them any time. The audio stays on your computer.</p>
+      <p className="mt-1 text-[13px] text-muted">They'll be able to read the notes and transcript after signing in to Leaf with that email. They can't edit it, and you can remove them any time. The audio stays on your computer.</p>
       <div className="mt-3 flex gap-2"><button className="workspace-button primary" disabled={busy} onClick={() => void share()}>{busy ? 'Sharing…' : 'Share'}</button><button className="workspace-button" onClick={() => setConfirm(null)}>Cancel</button></div>
     </div>}
     {error && <p role="alert" className="mt-2 text-[13px] text-red-600">{error}</p>}
     <h3 className="mt-5 text-[13px] font-medium">Who can read this note</h3>
     {who.length ? <ul className="mt-1 space-y-1">{who.map((e) => <li key={e} className="flex items-center justify-between text-[14px]"><span>{e}</span>
       <button className="ghost-btn text-[12px]" onClick={() => void window.yogurt.cloud.unshare(meetingId, e).then(() => window.yogurt.cloud.sharedWith(meetingId)).then(setWho)}>Remove</button></li>)}</ul>
-      : <p className="mt-1 text-[13px] text-dim">Only you. This note hasn't been shared.</p>}
+      : <p className="mt-1 text-[13px] text-muted">Only you. This note hasn't been shared.</p>}
   </div>
 }

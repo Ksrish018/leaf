@@ -51,11 +51,11 @@ function useFeature<T extends FeatureResult>(meetingId: string, req: FeatureRequ
 }
 
 function Status({ loading, result, again, children, label }: { loading: boolean; result?: LeafResult<FeatureResult>; again: () => void; children: ReactNode; label: string }) {
-  if (loading) return <p className="text-[13px] text-dim" role="status">{label}…</p>
+  if (loading) return <p className="text-[13px] text-muted" role="status">{label}…</p>
   if (result && !result.ok) return (
     <div role="alert" className="text-[13px]">
       <p>{result.error}</p>
-      {result.cap ? <p className="text-dim">Add your own Gemini key in Settings → AI to keep going today.</p> : <button className="workspace-button mt-2" onClick={again}>Try again</button>}
+      {result.cap ? <p className="text-muted">Add your own Gemini key in Settings → AI to keep going today.</p> : <button className="workspace-button mt-2" onClick={again}>Try again</button>}
     </div>
   )
   return <>{children}</>
@@ -65,11 +65,11 @@ function Status({ loading, result, again, children, label }: { loading: boolean;
 export function Sources({ sources, onCite }: { sources: Source[]; onCite: (ms: number) => void }) {
   if (!sources.length) return null
   return <span className="leaf-sources ms-1.5 inline-flex gap-1">{sources.map((s) => (
-    <button key={s.segmentId} type="button" data-testid="leaf-source" className="leaf-source rounded border border-line px-1 text-[11px] text-dim hover:text-fg" title={`Line ${s.n}: open the transcript at ${clock(s.startMs)}`} onClick={() => onCite(s.startMs)}>{clock(s.startMs)}</button>
+    <button key={s.segmentId} type="button" data-testid="leaf-source" className="leaf-source rounded border border-line px-1 text-[11px] text-muted hover:text-ink" title={`Line ${s.n}: open the transcript at ${clock(s.startMs)}`} onClick={() => onCite(s.startMs)}>{clock(s.startMs)}</button>
   ))}</span>
 }
 
-const Dropped = ({ n, what }: { n: number; what: string }) => n > 0 ? <p className="mt-3 text-[12px] text-dim">{n} {what} left out: the quote wasn't found in the transcript.</p> : null
+const Dropped = ({ n, what }: { n: number; what: string }) => n > 0 ? <p className="mt-3 text-[12px] text-muted">{n} {what} left out: the quote wasn't found in the transcript.</p> : null
 
 function Copy({ text, label = 'Copy' }: { text: string; label?: string }) {
   const [done, setDone] = useState(false)
@@ -87,11 +87,11 @@ function ZoomView({ meetingId, onCite }: { meetingId: string; onCite: (ms: numbe
         <label className="flex items-center gap-3 text-[13px]">
           <span>Detail</span>
           <input type="range" min={0} max={2} step={1} value={level} onChange={(e) => setLevel(Number(e.target.value))} aria-valuetext={['One line', 'Key points', 'Full summary'][level]} />
-          <span className="text-dim">{['One line', 'Key points', 'Full summary'][level]}</span>
+          <span className="text-muted">{['One line', 'Key points', 'Full summary'][level]}</span>
         </label>
         <p className="mt-4 text-[17px] leading-relaxed">{f.value.tldr}</p>
         {level >= 1 && <ul className="mt-3 list-disc ps-5">{f.value.keyPoints.map((p, i) => <li key={i} className="mb-1.5">{p.text}<Sources sources={p.sources} onCite={onCite} /></li>)}</ul>}
-        {level >= 2 && <p className="mt-4 text-[13px] text-dim">The full summary is in the Summary tab.</p>}
+        {level >= 2 && <p className="mt-4 text-[13px] text-muted">The full summary is in the Summary tab.</p>}
         <button className="workspace-button mt-4" onClick={f.again}>Write again</button>
       </div>}
     </Status>
@@ -114,8 +114,8 @@ function FocusView({ meetingId, onCite }: { meetingId: string; onCite: (ms: numb
         {f.value && (f.value.items.length ? <ol className="mt-4 space-y-3">{f.value.items.map((it, i) => (
           <li key={i} className="border-s-2 border-line ps-3">
             <blockquote className="text-[15px]">“{it.quote}”</blockquote>
-            <div className="mt-1 text-[12px] text-dim">{it.who}{it.note ? ` · ${it.note}` : ''}<Sources sources={it.sources} onCite={onCite} /></div>
-          </li>))}</ol> : <p className="mt-4 text-[14px] text-dim">Nothing in this meeting is about “{query}”.</p>)}
+            <div className="mt-1 text-[12px] text-muted">{it.who}{it.note ? ` · ${it.note}` : ''}<Sources sources={it.sources} onCite={onCite} /></div>
+          </li>))}</ol> : <p className="mt-4 text-[14px] text-muted">Nothing in this meeting is about “{query}”.</p>)}
         {f.value && <Dropped n={f.value.dropped} what="quotes" />}
       </Status>}
     </div>
@@ -213,13 +213,13 @@ function Flashcards({ study, onCite }: { study: Extract<Study, { kind: 'flashcar
   const [i, setI] = useState(0)
   const [flipped, setFlipped] = useState(false)
   const c = study.cards[i]
-  if (!c) return <p className="mt-4 text-dim">No flashcards could be made from this transcript.</p>
+  if (!c) return <p className="mt-4 text-muted">No flashcards could be made from this transcript.</p>
   // tab-separated: imports straight into Anki or Quizlet
   const tsv = study.cards.map((x) => `${x.q.replace(/\t|\n/g, ' ')}\t${x.a.replace(/\t|\n/g, ' ')}`).join('\n')
   return (
     <div className="mt-4" data-testid="leaf-flashcards">
       <button type="button" className="block min-h-[140px] w-full rounded-xl border border-line p-5 text-start text-[16px]" onClick={() => setFlipped(!flipped)} aria-label={flipped ? 'Answer. Click to see the question' : 'Question. Click to see the answer'}>
-        <span className="text-[11px] uppercase tracking-wide text-dim">{flipped ? 'Answer' : 'Question'} · {i + 1} of {study.cards.length}</span>
+        <span className="text-[11px] uppercase tracking-wide text-muted">{flipped ? 'Answer' : 'Question'} · {i + 1} of {study.cards.length}</span>
         <span className="mt-2 block">{flipped ? c.a : c.q}</span>
       </button>
       <div className="mt-3 flex items-center gap-2">
@@ -249,7 +249,7 @@ function Quiz({ study, onCite }: { study: Extract<Study, { kind: 'quiz' }>; onCi
               {o}{shown && j === q.answer ? ' — correct' : chosen ? ' — not this one' : ''}
             </button>
           })}</div>
-          {picked[i] !== undefined && <p className="mt-1.5 text-[13px] text-dim">{q.explain}<Sources sources={q.sources} onCite={onCite} /></p>}
+          {picked[i] !== undefined && <p className="mt-1.5 text-[13px] text-muted">{q.explain}<Sources sources={q.sources} onCite={onCite} /></p>}
         </li>
       ))}
       {answered === study.items.length && answered > 0 && <p role="status" className="font-medium">Score: {right} of {study.items.length}</p>}
@@ -270,15 +270,15 @@ function ActionsView({ meetingId, onCite }: { meetingId: string; onCite: (ms: nu
         {stored.length ? <ul className="space-y-2">{stored.map((a) => (
           <li key={a.id} className="flex items-start gap-2.5">
             <input type="checkbox" checked={a.done} onChange={() => toggle(a)} aria-label={`Done: ${a.task}`} className="mt-1" />
-            <div className={a.done ? 'text-dim line-through' : ''}>
+            <div className={a.done ? 'text-muted line-through' : ''}>
               <div>{a.task}</div>
-              <div className="text-[12px] text-dim">{a.owner ?? 'Unassigned'} · {a.due ?? 'No date'}<Sources sources={a.sources} onCite={onCite} /></div>
+              <div className="text-[12px] text-muted">{a.owner ?? 'Unassigned'} · {a.due ?? 'No date'}<Sources sources={a.sources} onCite={onCite} /></div>
             </div>
-          </li>))}</ul> : <p className="text-dim">No action items were agreed in this meeting.</p>}
+          </li>))}</ul> : <p className="text-muted">No action items were agreed in this meeting.</p>}
         <Dropped n={f.value.dropped} what="items" />
         {f.value.followUp && <div className="mt-6">
           <h3 className="text-[14px] font-medium">Follow-up draft</h3>
-          <p className="text-[12px] text-dim">Leaf never sends anything. Read it, edit it, then copy it into your email or chat.</p>
+          <p className="text-[12px] text-muted">Leaf never sends anything. Read it, edit it, then copy it into your email or chat.</p>
           <FollowUp text={f.value.followUp} />
         </div>}
       </div>}
@@ -303,11 +303,11 @@ function CarryOverBox({ groups, onChange }: { groups: CarryOver[]; onChange: () 
       <h3 className="text-[14px] font-medium">Still open from earlier meetings</h3>
       {groups.map((g) => (
         <div key={g.meetingId} className="mt-2">
-          <div className="text-[12px] text-dim">{g.title} · {new Date(g.startedAt).toLocaleDateString()}</div>
+          <div className="text-[12px] text-muted">{g.title} · {new Date(g.startedAt).toLocaleDateString()}</div>
           <ul className="mt-1 space-y-1">{g.items.map((a) => (
             <li key={a.id} className="flex items-center gap-2 text-[14px]">
               <input type="checkbox" aria-label={`Done: ${a.task}`} onChange={() => void window.yogurt.leaf.setActionDone(a.id, true).then(onChange)} />
-              <span>{a.task}</span><span className="text-[12px] text-dim">{a.owner ?? 'Unassigned'}{a.due ? ` · ${a.due}` : ''}</span>
+              <span>{a.task}</span><span className="text-[12px] text-muted">{a.owner ?? 'Unassigned'}{a.due ? ` · ${a.due}` : ''}</span>
             </li>))}</ul>
         </div>
       ))}

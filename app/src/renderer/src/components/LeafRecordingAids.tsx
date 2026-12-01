@@ -35,7 +35,7 @@ export function LeafRecordingAids({ meetingId, paused, micMuted }: { meetingId: 
     {showConsent && <div data-testid="leaf-consent" className="flex items-start gap-3 rounded-xl border border-line bg-float px-4 py-2.5 text-[13px]">
       <div className="flex-1">
         <div className="font-medium">Let people know you're taking notes</div>
-        <div className="mt-0.5 text-dim">{CONSENT_NOTICE}</div>
+        <div className="mt-0.5 text-muted">{CONSENT_NOTICE}</div>
       </div>
       <button type="button" className="workspace-button" onClick={() => void navigator.clipboard.writeText(CONSENT_NOTICE).then(() => { setCopied(true); setTimeout(dismissConsent, 1200) })}>{copied ? 'Copied' : 'Copy'}</button>
       <button type="button" className="ghost-btn" aria-label="Dismiss" onClick={dismissConsent}>×</button>

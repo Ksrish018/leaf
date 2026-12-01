@@ -8,6 +8,8 @@ import { createRoot } from 'react-dom/client'
 import './styles.css'
 import './workspace.css'
 import './setup.css'
+// Leaf: Monsoon Manuscript theme, last so it wins
+import './leaf-theme.css'
 import { App } from './App'
 import { Prompt } from './windows/Prompt'
 import { Widget } from './windows/Widget'
