@@ -11,9 +11,9 @@
 # and parakeet-server transcribe); the Mac steps are below.
 name: Release
 
+# Leaf: manual only until Mac signing secrets exist (MAC_CERT_P12_BASE64, APPLE_ID, ...). v1.0.0 was built on Windows
+# and published by hand; restore the tag trigger once the secrets are set.
 on:
-  push:
-    tags: ['v*']
   workflow_dispatch:
     inputs:
       draft:
