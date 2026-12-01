@@ -17,7 +17,9 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json(405, { message: 'POST only' })
   if (!GEMINI_KEY) return json(503, { message: "Leaf's shared AI isn't set up yet." })
-  const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? ''
+  const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '').trim() ?? ''
+  // no token, or not even shaped like one: refuse at once instead of asking Auth about it
+  if (!/^[\w-]+\.[\w-]+\.[\w-]+$/.test(token)) return json(401, { message: 'Sign in to use Leaf’s shared AI.' })
   const { data: who, error: authError } = await admin.auth.getUser(token)
   if (authError || !who.user) return json(401, { message: 'Sign in to use Leaf’s shared AI.' })
   const uid = who.user.id
