@@ -222,4 +222,4 @@ Harness: Vitest for code checks (K1–K2, K5–K7 with fixtures), a SQL script f
 | C6 | Partly | Retries, queue, network allow-list test, RUNBOOK.md done; burst test not yet run |
 | C7 | Partly | K1, K2, K3, K4, K5, K7, K9, K10 covered by tests; K6 (no network in fake mode) and K8 to be automated |
 | C7b | Next | Front-end design pass |
-| C8 | Windows done | v1.0.0 published on GitHub Releases (Windows x64, unsigned); packaged app smoke-tested; Mac and Linux wait for signing secrets |
+| C8 | Windows done | v1.1.0 published 1 Dec 2026 (multi-provider AI, explained failures, connectors, summary styles); real-AI end-to-end test passes on a spoken meeting; Mac and Linux wait for signing secrets |
