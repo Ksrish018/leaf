@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 124" width="200" height="248" role="img" aria-label="Leaf">
+  <title>Leaf</title>
+  <!-- Peepal leaf (Ficus religiosa): heart-shaped base, four vein pairs, long drip tip shedding one raindrop -->
+  <path d="M50 22 C50 14 52 8 57 3" stroke="#2F6B4F" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <path d="M50 22 C44 13 30 11 19 17 C7 24 5 40 10 53 C15 67 28 78 38 88 C44 94 48 101 50 113 C52 101 56 94 62 88 C72 78 85 67 90 53 C95 40 93 24 81 17 C70 11 56 13 50 22 Z" fill="#2F6B4F"/>
+  <path d="M50 22 C50 48 50 80 50 108 M50 32 C42 28 30 27 20 31 M50 32 C58 28 70 27 80 31 M50 44 C41 41 28 42 17 47 M50 44 C59 41 72 42 83 47 M50 57 C42 55 31 58 22 64 M50 57 C58 55 69 58 78 64 M50 70 C44 69 37 73 31 79 M50 70 C56 69 63 73 69 79" stroke="#F3EBD8" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+  <path d="M50 114.5 C47.8 118 47 119.6 47 120.6 A3 3 0 0 0 53 120.6 C53 119.6 52.2 118 50 114.5 Z" fill="#5E7480"/>
+</svg>
